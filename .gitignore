@@ -16,3 +16,8 @@ Thumbs.db
 
 # Power BI temp
 *.pbix.bak
+
+# Local env / secrets (never commit)
+.env
+.env.*
+*.pem

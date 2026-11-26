@@ -115,6 +115,8 @@ body{
   .span-8,.span-7,.span-6,.span-5,.span-4{grid-column:span 12}
 }
 @media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.main{padding:18px}}
+html{scroll-behavior:smooth}
+[id^="sec-"]{scroll-margin-top:16px}
 </style>
 </head>
 <body>
@@ -124,10 +126,10 @@ body{
     <div><h1>CommerceIQ</h1><p>Sales Analytics</p></div>
   </div>
   <nav class="nav">
-    <a class="active" href="#"><span class="dot"></span>Overview</a>
-    <a href="#"><span class="dot" style="background:#39415f"></span>Products</a>
-    <a href="#"><span class="dot" style="background:#39415f"></span>Customers</a>
-    <a href="#"><span class="dot" style="background:#39415f"></span>Geography</a>
+    <a class="active" href="#sec-overview"><span class="dot"></span>Overview</a>
+    <a href="#sec-products"><span class="dot" style="background:#39415f"></span>Products</a>
+    <a href="#sec-customers"><span class="dot" style="background:#39415f"></span>Customers</a>
+    <a href="#sec-geography"><span class="dot" style="background:#39415f"></span>Geography</a>
   </nav>
   <div class="filters-title"><span>Filters</span><button class="reset" id="reset">Reset</button></div>
   <div class="field"><label>Year</label><select id="f-year"></select></div>
@@ -140,7 +142,7 @@ body{
 </aside>
 
 <main class="main">
-  <div class="topbar">
+  <div class="topbar" id="sec-overview">
     <div>
       <h2>Sales Performance Overview</h2>
       <div class="sub" id="subtitle">All categories · All regions</div>
@@ -156,7 +158,7 @@ body{
       <canvas id="trend"></canvas>
     </div>
 
-    <div class="card span-4 h-260">
+    <div class="card span-4 h-260" id="sec-products">
       <h3>Sales by Category</h3><div class="cap">Share of total revenue</div>
       <canvas id="catDoughnut"></canvas>
     </div>
@@ -169,12 +171,12 @@ body{
       <h3>Top 10 Products</h3><div class="cap">By total revenue</div>
       <canvas id="prodBar"></canvas>
     </div>
-    <div class="card span-5 h-260">
+    <div class="card span-5 h-260" id="sec-customers">
       <h3>Top 10 Customers</h3><div class="cap">Highest lifetime revenue</div>
       <div style="overflow:auto;flex:1"><table class="tbl" id="custTbl"></table></div>
     </div>
 
-    <div class="card span-7 h-260">
+    <div class="card span-7 h-260" id="sec-geography">
       <h3>Revenue by State</h3><div class="cap">Geographic distribution of sales</div>
       <canvas id="stateBar"></canvas>
     </div>
@@ -230,6 +232,10 @@ body{
    (DATA.cats, DATA.states, ...). Filtering builds an index list, then every
    chart aggregates over just those indices.
    ============================================================ */
+// Sidebar navigation: scroll to the section and highlight the active link.
+document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
+  document.querySelectorAll('.nav a').forEach(x => x.classList.toggle('active', x === a));
+}));
 const PAL = ['#4338CA','#059669','#F59E0B','#0EA5E9','#8B5CF6','#E11D48','#14B8A6','#F97316'];
 const money = v => '$'+Math.round(v).toLocaleString();
 const moneyShort = v => {
