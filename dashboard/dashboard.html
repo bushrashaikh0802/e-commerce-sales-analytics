@@ -13,6 +13,7 @@
 <script>
 /* Apply the saved theme before first paint so there is no flash. */
 try{const t=localStorage.getItem('ciq-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}
+if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embedded');
 </script>
 <style>
 /* =====================================================================
@@ -82,6 +83,9 @@ svg.i{display:block;flex:none}
 
 /* ---------- App shell ---------- */
 .app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* Embedded in the CommerceIQ web app (?embed=1): the host page already provides navigation */
+html.embedded .app{grid-template-columns:minmax(0,1fr)}
+html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .main-col{min-width:0}
 .sidebar{
   position:sticky;top:0;height:100vh;overflow-y:auto;z-index:40;
@@ -119,7 +123,7 @@ svg.i{display:block;flex:none}
   border-bottom:1px solid var(--border);
 }
 .topbar{display:flex;align-items:center;gap:14px;padding:14px 28px 10px}
-.topbar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
+.topbar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .sub{font-size:12.5px;color:var(--text-2);margin-top:1px}
 .topbar .grow{flex:1;min-width:0}
@@ -267,7 +271,8 @@ svg.i{display:block;flex:none}
 .card .pv-wrap .pie-legend.dense .pl-row{padding:4px 10px}
 .card-head{flex-wrap:wrap}
 .card-head>div:first-child{flex:1 1 190px;min-width:0}
-.card .tools{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.card .tools{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;flex-shrink:1;min-width:0;max-width:100%}
+@media (max-width:480px){.topbar h1{font-size:17px}.topbar .btn{padding-left:9px;padding-right:9px}}
 @media (max-width:640px){.card .pv-wrap{overflow:visible}.card .pv-wrap .pie-legend{max-height:none}.seg.vw button{padding:0 7px}}
 .legend-row{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
 .legend-row span{display:inline-flex;align-items:center;gap:6px}
@@ -310,6 +315,29 @@ svg.i{display:block;flex:none}
 .split-legend .item .k i{width:9px;height:9px;border-radius:3px}
 .split-legend .item .v{font-size:19px;font-weight:700;letter-spacing:-.4px;margin-top:3px}
 .split-legend .item .s{font-size:12px;color:var(--text-3)}
+
+/* Advanced analytics */
+.legend-row i.dash{height:0;width:16px;border-radius:0;border-top:2px dashed var(--s1);background:none}
+.fc-stats{display:flex;flex-direction:column;gap:12px}
+.fc-big{padding:14px 16px;border-radius:12px;background:var(--accent-soft)}
+.fc-big .k{font-size:11.5px;color:var(--accent-ink);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.fc-big .v{font-size:26px;font-weight:700;letter-spacing:-.7px;margin-top:2px}
+.fc-big .d{font-size:12px;color:var(--text-2)}
+.fc-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.fc-row:last-child{border-bottom:0;padding-bottom:0}
+.fc-row span{color:var(--text-2)}
+.fc-row b{text-align:right;font-variant-numeric:tabular-nums}
+.fc-note{font-size:12px;color:var(--text-3);line-height:1.5}
+.seg-list{display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:var(--h,300px)}
+.sg-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:9px 10px;border-radius:10px}
+.sg-row:hover{background:var(--hover)}
+.sg-row i{width:10px;height:10px;border-radius:3px;margin-top:4px}
+.sg-row .n{font-size:13px;font-weight:600}
+.sg-row .m{font-size:12px;color:var(--text-2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sg-row .a{grid-column:2/-1;font-size:12px;color:var(--text-3)}
+.mini-btn{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.mini-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.ai-tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 
 /* Category pie */
 .pie-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:center;height:var(--h,280px)}
@@ -357,6 +385,37 @@ svg.i{display:block;flex:none}
 
 /* Import: welcome screen, drop overlay, toasts */
 .welcome{display:none;padding:8px 0 24px}
+/* saved-session status line */
+.data-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);padding:0 28px 9px;margin-top:-3px;min-width:0;white-space:nowrap}
+@media (max-width:640px){.data-status{padding:0 16px 8px}}
+.nodata .data-status{display:none}
+.data-status[hidden]{display:none}
+.data-status #dsText{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.data-status .ds-dot{width:7px;height:7px;border-radius:50%;background:var(--pos);flex:none}
+.data-status.saving .ds-dot{background:var(--s1);animation:dsPulse 1s infinite}
+.data-status.unsaved .ds-dot{background:var(--s4)}
+.data-status.sample .ds-dot{background:var(--text-3)}
+@keyframes dsPulse{50%{opacity:.3}}
+.ds-clear{border:0;background:none;color:var(--accent-ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:0 2px;flex:none;border-radius:4px}
+.ds-clear:hover{text-decoration:underline}
+.ds-clear[hidden]{display:none}
+/* loading skeletons while a saved session or the sample is restored */
+.boot-skel{display:none}
+.booting .boot-skel{display:block}
+.booting .welcome{display:none!important}
+.boot-skel .sk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:14px}
+.boot-skel .sk-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.boot-skel .sk{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;height:128px}
+.boot-skel .sk i,.boot-skel .sk b,.boot-skel .sk em,.boot-skel .sk-card{display:block;background:linear-gradient(90deg,var(--hover) 25%,var(--surface-2) 50%,var(--hover) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear}
+.boot-skel .sk i{height:12px;width:55%;border-radius:6px}
+.boot-skel .sk b{height:26px;width:70%;border-radius:8px;margin-top:14px}
+.boot-skel .sk em{height:10px;width:40%;border-radius:6px;margin-top:14px}
+.boot-skel .sk-card{height:300px;border-radius:var(--radius);border:1px solid var(--border)}
+.boot-skel .sk-card.s8{grid-column:span 8}.boot-skel .sk-card.s4{grid-column:span 4}.boot-skel .sk-card.s6{grid-column:span 6}
+@media (max-width:1100px){.boot-skel .sk-card{grid-column:span 12!important}}
+@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.boot-skel .sk i,.boot-skel .sk b,.boot-skel .sk em,.boot-skel .sk-card,.data-status.saving .ds-dot{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nodata .welcome{display:block}
 .nodata .section,.nodata .filterbar,.nodata .chip-count,.nodata #exportBtn,.nodata .foot,.nodata .nav-label,.nodata #nav{display:none}
 .wl-card{
@@ -430,7 +489,7 @@ svg.i{display:block;flex:none}
 .dt-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--text-2)}
 .dt-foot .lbl{display:flex;align-items:center;gap:8px}
 .dt-pager{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-@media (max-width:640px){.compare .sec-head{flex-direction:column;align-items:flex-start}.wl-card{padding:26px 18px}.wl-cols{grid-template-columns:1fr}.import-label{display:none}}
+@media (max-width:640px){.compare .sec-head{flex-direction:column;align-items:flex-start}.wl-card{padding:26px 18px}.wl-cols{grid-template-columns:1fr}.import-label,.report-label{display:none}}
 
 /* Adaptive layout: hidden cards/sections and auto-widened neighbours */
 .card.hide,.section.hide,.hide{display:none!important}
@@ -514,7 +573,11 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
 /* ---------- Responsive ---------- */
 @media (max-width:1380px){
 }
-@media (max-width:1280px){.file-chip{display:none}}
+.view-tabs button{white-space:nowrap}
+@media (max-width:1500px){#exportXlsxBtn .export-label{display:none}}
+@media (max-width:1580px){.file-chip{display:none}}
+@media (max-width:1380px){.report-label{display:none}}
+@media (max-width:1180px){.chip-count{display:none}}
 @media (max-width:900px){.view-tabs{display:none}}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -547,7 +610,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
-<body class="nodata">
+<body class="nodata booting">
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar" aria-label="Navigation">
     <div class="brand">
@@ -562,6 +625,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
       <a href="#sec-geography"><span data-ic="pin"></span>Geography &amp; Seasonality</a>
       <a href="#sec-profit"><span data-ic="percent"></span>Profitability</a>
       <a href="#sec-ops"><span data-ic="truck"></span>Operations</a>
+      <a href="#sec-analytics"><span data-ic="spark"></span>Advanced analytics</a>
       <a href="#sec-data"><span data-ic="db"></span>Data table</a>
       <a href="#compare" data-view="compare"><span data-ic="scale"></span>Compare companies</a>
     </nav>
@@ -581,7 +645,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <button class="btn icon menu-btn" id="menuBtn" aria-label="Open navigation"><span data-ic="menu"></span></button>
         <div class="grow">
           <h1>Sales Performance</h1>
-          <div class="sub" id="subtitle">No data loaded · import a CSV file to begin</div>
+          <div class="sub" id="subtitle">Loading…</div>
         </div>
         <div class="seg view-tabs" id="viewTabs" role="tablist" aria-label="View">
           <button type="button" data-view="dash" aria-pressed="true">Dashboard</button>
@@ -590,11 +654,14 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <div class="chip-count" title="Orders in the current filter"><span class="live"></span><span><b id="rowcount">—</b> of <span id="rowtotal">—</span> orders</span></div>
         <button class="btn icon" id="themeBtn" aria-label="Toggle dark mode" title="Toggle theme"></button>
         <span class="file-chip" id="fileChip" title="Current data file" role="button" tabindex="0" style="cursor:pointer"><span data-ic="file" data-sz="14"></span><b id="fileName">—</b></span>
-        <input type="file" id="fileInput" accept=".csv,text/csv" multiple hidden>
-        <input type="file" id="cmpInput" accept=".csv,text/csv" multiple hidden>
-        <button class="btn" id="importBtn" title="Import orders from a CSV file"><span data-ic="upload" data-sz="16"></span><span class="import-label">Import CSV</span></button>
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        <input type="file" id="cmpInput" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        <button class="btn" id="reportBtn" title="Generate an executive summary report (print or save as PDF)"><span data-ic="report" data-sz="16"></span><span class="report-label">Report</span></button>
+        <button class="btn" id="importBtn" title="Import orders from a CSV or Excel (.xlsx) file"><span data-ic="upload" data-sz="16"></span><span class="import-label">Import</span></button>
+        <button class="btn" id="exportXlsxBtn" title="Download the filtered orders as an Excel workbook"><span data-ic="table" data-sz="16"></span><span class="export-label">Excel</span></button>
         <button class="btn primary" id="exportBtn" title="Download the filtered orders as CSV"><span data-ic="download" data-sz="16"></span><span class="export-label">Export CSV</span></button>
       </div>
+      <div class="data-status" id="dataStatus" role="status" aria-live="polite" hidden><span class="ds-dot" aria-hidden="true"></span><span id="dsText"></span><button type="button" class="ds-clear" id="clearData" hidden>Clear my data</button></div>
       <div class="filterbar" role="group" aria-label="Filters">
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Company</span><b class="dd-val">All</b></button><select id="f-src"></select></div>
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Year</span><b class="dd-val">All years</b></button><select id="f-year"></select></div>
@@ -611,6 +678,10 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
 
     <main class="content" id="content">
       <!-- ============ Welcome / import ============ -->
+      <div class="boot-skel" id="bootSkel" aria-busy="true"><span class="vh">Loading your data…</span>
+        <div class="sk-kpis"><div class="sk"><i></i><b></b><em></em></div><div class="sk"><i></i><b></b><em></em></div><div class="sk"><i></i><b></b><em></em></div><div class="sk"><i></i><b></b><em></em></div><div class="sk"><i></i><b></b><em></em></div><div class="sk"><i></i><b></b><em></em></div></div>
+        <div class="sk-grid"><div class="sk-card s8"></div><div class="sk-card s4"></div><div class="sk-card s6"></div><div class="sk-card s6"></div></div>
+      </div>
       <section class="welcome" id="welcome">
         <div class="wl-card">
           <div class="wl-icon" data-ic="upload" data-sz="26"></div>
@@ -828,6 +899,36 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         </div>
       </section>
 
+      <!-- ============ Advanced analytics ============ -->
+      <section class="section" id="sec-analytics">
+        <div class="sec-head"><div><h2><span class="badge" data-ic="spark" data-sz="16"></span>Advanced analytics</h2><p>Forecasting, customer segmentation and revenue concentration, computed from your data in the browser.</p></div></div>
+        <div class="grid">
+          <div data-need="fc" class="card span-8" style="--h:320px">
+            <div class="card-head"><div><h3>Sales forecast<span class="ai-tag">Model</span></h3><div class="cap" id="fcCap">Next 6 months</div></div>
+              <div class="tools"><div class="legend-row"><span><i class="line" style="background:var(--s1)"></i>Actual</span><span><i class="dash"></i>Forecast</span><span><i style="background:var(--accent-soft)"></i>95% range</span><span id="lgAnom"><i style="background:var(--neg);border-radius:50%"></i>Unusual month</span></div><div class="vw" data-tv="fcChart"></div></div></div>
+            <div class="chart"><canvas id="fcChart" role="img" aria-label="Monthly sales with a six-month forecast"></canvas></div>
+          </div>
+          <div data-need="fc" class="card span-4">
+            <div class="card-head"><div><h3>Forecast summary</h3><div class="cap" id="fcModel">Model details</div></div></div>
+            <div class="fc-stats" id="fcStats"></div>
+          </div>
+          <div data-need="cust" class="card span-7" style="--h:300px">
+            <div class="card-head"><div><h3>Customer segments (RFM)</h3><div class="cap" id="rfmCap">Recency, frequency and monetary value</div></div>
+              <div class="tools"><button class="mini-btn" id="rfmDl" title="Download every customer with RFM scores and segment"><span data-ic="download" data-sz="13"></span>Segments CSV</button><div class="vw" data-tv="rfmBar"></div></div></div>
+            <div class="chart"><canvas id="rfmBar" role="img" aria-label="Customers per RFM segment bar chart"></canvas></div>
+          </div>
+          <div data-need="cust" class="card span-5" style="--h:300px">
+            <div class="card-head"><div><h3>Recommended actions</h3><div class="cap">Share of revenue and next step per segment</div></div></div>
+            <div class="seg-list" id="rfmList"></div>
+          </div>
+          <div data-need="prod" class="card span-12" style="--h:320px">
+            <div class="card-head"><div><h3>Pareto analysis (ABC classification)</h3><div class="cap" id="paretoCap">Revenue concentration by product</div></div>
+              <div class="tools"><div class="legend-row"><span><i style="background:var(--s1)"></i>A</span><span><i style="background:var(--s1);opacity:.5"></i>B</span><span><i style="background:var(--s1);opacity:.22"></i>C</span><span><i class="line" style="background:var(--s2)"></i>Cumulative share</span></div><div class="vw" data-tv="pareto"></div></div></div>
+            <div class="chart"><canvas id="pareto" role="img" aria-label="Pareto chart of product revenue with cumulative share"></canvas></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ Data table ============ -->
       <section class="section" id="sec-data">
         <div class="sec-head"><div><h2><span class="badge" data-ic="db" data-sz="16"></span>Data table</h2><p>Every row from your file in the current filter. Search, sort by any column, and page through the records.</p></div></div>
@@ -863,6 +964,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/idb-keyval@6.2.1/dist/umd.js" integrity="sha384-oM43ZjLL5cj/w3ORvbvwAubendEp51/buLZ9CGEMjp5ExAxNxAC7N7GJ2X2Oreb9" crossorigin="anonymous"></script>
 <script>
 /* ======================================================================
    CommerceIQ dashboard
@@ -918,7 +1020,10 @@ const P={
   right:'<path d="m9 18 6-6-6-6"/>',
   scale:'<path d="M12 3v18M5 21h14M3 7h18"/><path d="m6 7-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
   trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
-  cols:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>'
+  cols:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>',
+  spark:'<path d="M12 3l1.8 4.9L19 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  report:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-3M12 17v-6M16 17v-4"/>',
+  print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'
 };
 const ic=(n,s=18)=>`<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=ic(el.dataset.ic,+(el.dataset.sz||18));});
@@ -951,6 +1056,7 @@ function initLookups(){
   subCat=new Array(DATA.subs.length).fill(-1);subCats=DATA.subs.map(()=>new Set());
   for(let i=0;i<N;i++){const sb=DATA.sub[i];if(subCat[sb]<0)subCat[sb]=DATA.cat[i];subCats[sb].add(DATA.cat[i]);}
   DATA.unkCust=DATA.custIds.indexOf('Unknown');
+  {const ks=new Set();for(let i=0;i<N;i++)ks.add(DATA.year[i]*12+DATA.month[i]);DATA.has.fc=ks.size>=6;}
   DATA.monPresent=new Set(DATA.mon);DATA.has.years2=YEARS.length>1;DATA.has.src=FILES.length>1;
   const ordAll=new Set(DATA.ord);DATA.nOrders=ordAll.size;
   $('rowtotal').textContent=nf.format(DATA.nOrders);
@@ -1015,6 +1121,18 @@ Chart.register({id:'crosshair',afterDatasetsDraw(c,_a,o){
 }});
 
 const charts={};
+/* Drill-down: clicking a bar or slice applies that value as a filter. */
+const DRILL={catPie:'cat',catBar:'cat',subBar:'sub',prodBar:'prod',stateBar:'state',ageBar:null};
+Chart.register({id:'drill',afterEvent(c,args){
+  const dim=DRILL[c.canvas.id];if(!dim)return;
+  const ev=args.event,hit=c.getElementsAtEventForMode(ev.native,'nearest',{intersect:true},false);
+  if(ev.type==='mousemove'){c.canvas.style.cursor=hit.length?'pointer':'';return;}
+  if(ev.type!=='click'||!hit.length)return;
+  const label=c.data.labels[hit[0].index],list=DATA[DIMS[dim][1]],code=list.indexOf(label);
+  if(code<0)return;                                  /* "Other (n)" buckets are not drillable */
+  const sl=$(DIMS[dim][0]);sl.value=String(code);sl.dispatchEvent(new Event('change'));
+  toast('info','Filtered to '+esc(label),'Clicked in the chart. Use Reset to clear.',3500);
+}});
 function upsert(id,cfg){
   if(charts[id]){charts[id].data=cfg.data;charts[id].options=cfg.options;charts[id].update();}
   else charts[id]=new Chart($(id),cfg);
@@ -1222,15 +1340,16 @@ let cur={idx:[]};
 function compute(){
   const yN=state.year==='All'?-1:+state.year;
   const act=Object.keys(DIMS).filter(k=>state[k]!=='All').map(k=>[DATA[k],+state[k]]);
-  const idx=[],years={},nA=act.length;
+  const idx=[],all=[],years={},nA=act.length;
   outer:for(let i=0;i<N;i++){
     for(let a=0;a<nA;a++)if(act[a][0][i]!==act[a][1])continue outer;
     const yr=DATA.year[i];
     const a=years[yr]||(years[yr]={s:0,p:0,o:new Set(),c:new Set()});
     a.s+=DATA.sales[i];a.p+=DATA.profit[i];a.o.add(DATA.ord[i]);a.c.add(DATA.cust[i]);
+    all.push(i);
     if(yN<0||yr===yN)idx.push(i);
   }
-  return {idx,years};
+  return {idx,all,years};
 }
 const groupSum=(idx,dim,measure,n)=>{const t=new Array(n).fill(0);const d=DATA[dim],m=DATA[measure];for(const i of idx)t[d[i]]+=m[i];return t;};
 /* orders = distinct Order IDs when the file has them (line items otherwise) */
@@ -1555,6 +1674,252 @@ function renderShip(idx){
       <td class="num">${v?money(s[i]/v):'—'}</td><td class="num">${DATA.has.profit&&s[i]?pct(p[i]/s[i]*100):'—'}</td></tr>`).join('')+'</tbody>';
 }
 
+/* ---------------- advanced analytics ---------------- */
+const AN={};   /* latest results, reused by the executive report */
+function linfit(ys){const n=ys.length;let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=i;sy+=ys[i];sxx+=i*i;sxy+=i*ys[i];}const d=n*sxx-sx*sx,b=d?(n*sxy-sx*sy)/d:0;return {a:(sy-b*sx)/n,b};}
+/* Multiplicative seasonal-trend model: y(t) = (a + b·t) × S[month].
+   Seasonal indices need two full years; with less history it is a plain linear trend. */
+function fitModel(y,m0){
+  const n=y.length,seasonal=n>=24;let S=new Array(12).fill(1);
+  if(seasonal){const L=linfit(y),sum=new Array(12).fill(0),cnt=new Array(12).fill(0);
+    y.forEach((v,i)=>{const tr=L.a+L.b*i;if(tr>0){const c=(m0+i)%12;sum[c]+=v/tr;cnt[c]++;}});
+    S=sum.map((x,c)=>cnt[c]?x/cnt[c]:1);const mean=S.reduce((a,b)=>a+b,0)/12;S=S.map(x=>x/mean);}
+  const L=linfit(y.map((v,i)=>v/S[(m0+i)%12])),fit=i=>(L.a+L.b*i)*S[(m0+i)%12];
+  const res=y.map((v,i)=>v-fit(i)),sd=Math.sqrt(res.reduce((a,r)=>a+r*r,0)/Math.max(1,n-2));
+  return {fit,res,sd,seasonal,S,L};
+}
+function forecastSeries(y,m0,h){
+  const M=fitModel(y,m0),out=[];
+  for(let k=0;k<h;k++){const v=Math.max(0,M.fit(y.length+k)),w=1.96*M.sd*Math.sqrt(1+(k+1)/y.length);out.push({v,lo:Math.max(0,v-w),hi:v+w});}
+  return {M,out};
+}
+/* hold out the last h months, forecast them from the rest, and score the error */
+function backtest(y,m0,h){
+  if(y.length<h+12)return null;
+  const train=y.slice(0,y.length-h),{out}=forecastSeries(train,m0,h);let e=0,c=0;
+  for(let k=0;k<h;k++){const a=y[train.length+k];if(a>0){e+=Math.abs(out[k].v-a)/a;c++;}}
+  return c?e/c*100:null;
+}
+const mlab=k=>MONTHS[k%12]+' '+String(Y0+Math.floor(k/12)).slice(2);
+function renderForecast(){
+  AN.fc=null;
+  const T=(YN-Y0+1)*12,s=new Array(T).fill(0),seen=new Array(T).fill(false);
+  for(const i of cur.all){const k=(DATA.year[i]-Y0)*12+DATA.month[i]-1;s[k]+=DATA.sales[i];seen[k]=true;}
+  const a=seen.indexOf(true),b=seen.lastIndexOf(true),H=6;
+  if(a<0||b-a+1<6){
+    if(charts.fcChart){charts.fcChart.destroy();delete charts.fcChart;}
+    $('fcStats').innerHTML='<div class="fc-note">At least 6 months of history are needed for a forecast with the current filters.</div>';
+    tables.fcChart=null;pies.fcChart=null;return;
+  }
+  const y=s.slice(a,b+1),m0=a%12,n=y.length,{M,out}=forecastSeries(y,m0,H),mape=backtest(y,m0,H);
+  const anom=M.res.map((r,i)=>({i,z:M.sd?r/M.sd:0})).filter(o=>Math.abs(o.z)>=2.2);
+  const labels=[];for(let k=a;k<=b+H;k++)labels.push(mlab(k));
+  const nul=x=>new Array(x).fill(null);
+  const band=hexA(K.s[0],.13);
+  upsert('fcChart',{type:'line',data:{labels,datasets:[
+      {label:'High',data:nul(n-1).concat([y[n-1]],out.map(o=>o.hi)),borderWidth:0,pointRadius:0,fill:'+1',backgroundColor:band,_band:1},
+      {label:'Low',data:nul(n-1).concat([y[n-1]],out.map(o=>o.lo)),borderWidth:0,pointRadius:0,fill:false,_band:1},
+      {label:'Actual',data:y.concat(nul(H)),borderColor:K.s[0],backgroundColor:K.s[0],borderWidth:2,tension:.3,pointRadius:0,pointHoverRadius:5,pointHoverBorderColor:K.surface,pointHoverBorderWidth:2},
+      {label:'Forecast',data:nul(n-1).concat([y[n-1]],out.map(o=>o.v)),borderColor:K.s[0],backgroundColor:K.s[0],borderDash:[6,5],borderWidth:2,tension:.3,pointRadius:0,pointHoverRadius:5},
+      {label:'Unusual month',data:y.map((v,i)=>anom.some(o=>o.i===i)?v:null).concat(nul(H)),showLine:false,pointRadius:5,pointHoverRadius:7,pointBackgroundColor:K.neg,pointBorderColor:K.surface,pointBorderWidth:2,borderColor:K.neg}
+    ]},
+    options:{interaction:{mode:'index',intersect:false},
+      plugins:{crosshair:{enabled:true},tooltip:{filter:it=>!it.dataset._band&&it.raw!=null&&!(it.dataset.label==='Forecast'&&it.dataIndex===n-1),
+        callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw),afterBody:it=>{const k=it[0]?it[0].dataIndex-n:-1;return k>=0?'95% range: '+money(out[k].lo)+' – '+money(out[k].hi):'';}}}},
+      scales:{y:gridAxis({ticks:{callback:axisMoney},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxTicksLimit:12,maxRotation:0,autoSkipPadding:12}})}}});
+  $('lgAnom').style.display=anom.length?'':'none';
+  const next=out[0],tot6=out.reduce((x,o)=>x+o.v,0);
+  let ly=0,lyOk=n>=12;for(let k=0;k<H;k++){const j=n-12+k;if(j<0||j>=n){lyOk=false;break;}ly+=y[j];}
+  const g=lyOk&&ly?(tot6-ly)/ly*100:null,mean=y.reduce((x,v)=>x+v,0)/n,slope=M.L.b/(mean||1)*100;
+  const peak=M.seasonal?M.S.indexOf(Math.max(...M.S)):-1,low=M.seasonal?M.S.indexOf(Math.min(...M.S)):-1;
+  $('fcCap').textContent=`Monthly sales and next ${H} months · history ${mlab(a)} – ${mlab(b)}`+(state.year!=='All'?' (all years, current filters)':'');
+  $('fcModel').textContent=M.seasonal?'Seasonal trend model (trend × monthly seasonality)':'Linear trend model (needs 24 months for seasonality)';
+  const row=(k,v)=>`<div class="fc-row"><span>${k}</span><b>${v}</b></div>`;
+  $('fcStats').innerHTML=`<div class="fc-big"><div class="k">Next month · ${mlab(b+1)}</div><div class="v">${money(next.v)}</div><div class="d">95% range ${short(next.lo)} – ${short(next.hi)}</div></div>`+
+    row('Next 6 months',money(tot6))+
+    (g!=null?row('vs same months last year',`<span class="pill ${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(1)}%</span>`):'')+
+    row('Underlying trend',(slope>=0?'+':'')+slope.toFixed(1)+'% per month')+
+    (peak>=0?row('Seasonal peak / low',MONTHS[peak]+' ×'+M.S[peak].toFixed(2)+' · '+MONTHS[low]+' ×'+M.S[low].toFixed(2)):'')+
+    row('Backtest accuracy',mape!=null?`${Math.max(0,100-mape).toFixed(1)}% <span style="font-weight:500;color:var(--text-3)">(MAPE ${mape.toFixed(1)}%)</span>`:'needs 18+ months')+
+    `<div class="fc-note">${anom.length?'Unusual months (2.2σ+ from the model): '+anom.slice(0,4).map(o=>`<b>${mlab(a+o.i)}</b> ${o.z>0?'above':'below'} expected`).join(', ')+'. ':'No unusual months detected. '}Backtest: the model is refit without the last ${H} months and scored on them.</div>`;
+  tables.fcChart={head:['Month','Actual','Forecast','Low (95%)','High (95%)'],rows:y.map((v,i)=>[mlab(a+i),money(v),money(Math.max(0,M.fit(i))),'','']).concat(out.map((o,k)=>[mlab(b+1+k),'—',money(o.v),money(o.lo),money(o.hi)]))};
+  pies.fcChart={center:'Forecast, next 6 months',fmt:money,ordered:true,unit:'months',items:out.map((o,k)=>({l:mlab(b+1+k),v:o.v}))};
+  AN.fc={next,nextLabel:mlab(b+1),tot6,g,slope,mape,seasonal:M.seasonal,peak,low,anom:anom.map(o=>({l:mlab(a+o.i),z:o.z})),rows:out.map((o,k)=>({l:mlab(b+1+k),...o}))};
+}
+
+const SEGS=[
+  {k:'Champions',d:'Bought recently, buy often and spend the most',a:'Reward them: loyalty perks, early access and referral offers'},
+  {k:'Loyal',d:'Regular buyers with good spend',a:'Upsell premium products and ask for reviews'},
+  {k:'Promising',d:'Recent buyers with few orders so far',a:'Onboarding offers that drive a second purchase'},
+  {k:'Needs attention',d:'Average recency, frequency and spend',a:'Personalised recommendations and time-limited offers'},
+  {k:'At risk',d:'Used to buy often or spend a lot, but not recently',a:'Win-back campaign before they churn'},
+  {k:'Hibernating',d:'Low value and a long time since the last order',a:'Low-cost reactivation emails only'}];
+/* RFM: score recency, frequency and monetary value 1–5 by quintile, then map to segments. */
+function rfmScores(idx){
+  const last=new Map(),ords=new Map(),mon=new Map();let maxK=-1;
+  for(const i of idx){const c=DATA.cust[i];if(c===DATA.unkCust)continue;const k=DATA.year[i]*12+DATA.month[i]-1;if(k>maxK)maxK=k;
+    if(!(last.get(c)>=k))last.set(c,k);let st=ords.get(c);if(!st)ords.set(c,st=new Set());st.add(DATA.ord[i]);mon.set(c,(mon.get(c)||0)+DATA.sales[i]);}
+  const ids=[...last.keys()];if(ids.length<10)return null;
+  const R=ids.map(c=>maxK-last.get(c)),F=ids.map(c=>ords.get(c).size),Mv=ids.map(c=>mon.get(c));
+  const score=(arr,lowBetter)=>{const so=arr.slice().sort((x,y)=>x-y),n=so.length;
+    const ub=v=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(so[m]<=v)lo=m+1;else hi=m;}return lo;};
+    const lb=v=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(so[m]<v)lo=m+1;else hi=m;}return lo;};
+    return arr.map(v=>{const c=lowBetter?n-lb(v):ub(v);return Math.max(1,Math.floor((5*c+n-1)/n));});};
+  const rs=score(R,true),fs=score(F,false),ms=score(Mv,false);
+  const seg=ids.map((c,j)=>{const r=rs[j],fm=(fs[j]+ms[j])/2;
+    return r>=4&&fm>=4?0:r>=3&&fm>=3?1:r>=4?2:r<=2&&fm>=3?4:r<=2?5:3;});
+  return {ids,R,F,M:Mv,rs,fs,ms,seg};
+}
+function renderRFM(idx){
+  AN.rfm=null;
+  const X=rfmScores(idx);
+  if(!X){if(charts.rfmBar){charts.rfmBar.destroy();delete charts.rfmBar;}$('rfmList').innerHTML='<div class="fc-note">Not enough identified customers in the current filter.</div>';$('rfmCap').textContent='Needs at least 10 customers';tables.rfmBar=null;pies.rfmBar=null;return;}
+  const agg=SEGS.map(()=>({n:0,rev:0,rec:0}));let totRev=0;
+  X.ids.forEach((c,j)=>{const g=agg[X.seg[j]];g.n++;g.rev+=X.M[j];g.rec+=X.R[j];totRev+=X.M[j];});
+  const N2=X.ids.length,col=k=>K.s[[5,0,2,3,1,7][k]];
+  upsert('rfmBar',{type:'bar',data:{labels:SEGS.map(x=>x.k),datasets:[{data:agg.map(g=>g.n),backgroundColor:SEGS.map((_,k)=>col(k)),borderRadius:4,maxBarThickness:22,categoryPercentage:.8}]},
+    options:{indexAxis:'y',layout:{padding:{right:64}},plugins:{endLabels:{enabled:true,fmt:v=>nf.format(v)+' · '+pct(v/N2*100,0)},
+      tooltip:{displayColors:false,callbacks:{title:c=>SEGS[c[0].dataIndex].k,label:c=>{const g=agg[c.dataIndex];return [nf.format(g.n)+' customers ('+pct(g.n/N2*100)+')','Revenue '+money(g.rev)+' ('+pct(totRev?g.rev/totRev*100:0)+')',SEGS[c.dataIndex].d];}}}},
+      scales:{x:gridAxis({ticks:{maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({rest:{border:{display:false}}})}}});
+  $('rfmCap').textContent=`${nf.format(N2)} customers scored 1–5 on recency, frequency and spend (quintiles)`;
+  $('rfmList').innerHTML=SEGS.map((x,k)=>{const g=agg[k];return `<div class="sg-row" data-tip="<b>${x.k}</b><br>${esc(x.d)}<br>Avg spend ${g.n?money(g.rev/g.n):'—'}"><i style="background:${col(k)}"></i><div class="n">${x.k}</div><div class="m">${nf.format(g.n)} · ${pct(totRev?g.rev/totRev*100:0,0)} of revenue</div><div class="a">${x.a}</div></div>`;}).join('');
+  tables.rfmBar={head:['Segment','Customers','Share','Revenue','Revenue share','Avg spend','Avg months since last order'],rows:SEGS.map((x,k)=>{const g=agg[k];return [x.k,nf.format(g.n),pct(g.n/N2*100),money(g.rev),pct(totRev?g.rev/totRev*100:0),g.n?money(g.rev/g.n):'—',g.n?(g.rec/g.n).toFixed(1):'—'];})};
+  pies.rfmBar={center:'Customers',fmt:v=>nf.format(v)+' customers',fmtC:v=>nf.format(v),ordered:true,unit:'segments',items:SEGS.map((x,k)=>({l:x.k,v:agg[k].n,c:col(k)}))};
+  AN.rfm={X,agg,N:N2,totRev};
+}
+$('rfmDl').addEventListener('click',()=>{
+  const r=AN.rfm;if(!r){toast('info','No segments to export','Load data with a customer column first.');return;}
+  const {X}=r,lines=[csvLine(['Customer','Months since last order','Orders','Revenue','R score','F score','M score','RFM','Segment'])];
+  X.ids.map((c,j)=>j).sort((p,q)=>X.M[q]-X.M[p]).forEach(j=>lines.push(csvLine([DATA.custIds[X.ids[j]],X.R[j],X.F[j],X.M[j].toFixed(2),X.rs[j],X.fs[j],X.ms[j],''+X.rs[j]+X.fs[j]+X.ms[j],SEGS[X.seg[j]].k])));
+  downloadText(lines.join('\n'),'rfm_customer_segments.csv');
+});
+
+function renderPareto(idx){
+  AN.pareto=null;
+  const t=groupSum(idx,'prod','sales',DATA.prodNames.length);
+  const items=t.map((v,i)=>({v,i})).filter(o=>o.v>0&&DATA.prodNames[o.i]!=='Unknown').sort((a,b)=>b.v-a.v);
+  const tot=items.reduce((a,b)=>a+b.v,0);let cum=0;
+  items.forEach(o=>{const prev=cum/tot*100;cum+=o.v;o.cum=cum/tot*100;o.cls=prev<80?'A':prev<95?'B':'C';});
+  const cnt={A:0,B:0,C:0},rev={A:0,B:0,C:0};items.forEach(o=>{cnt[o.cls]++;rev[o.cls]+=o.v;});
+  const show=items.slice(0,40),many=items.length>25;
+  const cc={A:K.s[0],B:hexA(K.s[0],.5),C:hexA(K.s[0],.22)};
+  upsert('pareto',{type:'bar',data:{labels:show.map(o=>DATA.prodNames[o.i]),datasets:[
+      {type:'line',label:'Cumulative share',data:show.map(o=>o.cum),yAxisID:'y2',borderColor:K.s[1],backgroundColor:K.s[1],borderWidth:2,tension:.25,pointRadius:many?0:3,pointHoverRadius:5,order:0},
+      {type:'line',label:'80% line',data:show.map(()=>80),yAxisID:'y2',borderColor:K.text3,borderWidth:1,borderDash:[4,4],pointRadius:0,pointHoverRadius:0,order:1},
+      {type:'bar',label:'Revenue',data:show.map(o=>o.v),backgroundColor:show.map(o=>cc[o.cls]),borderRadius:3,maxBarThickness:28,categoryPercentage:.85,order:2}]},
+    options:{interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{filter:it=>it.dataset.label!=='80% line',callbacks:{title:c=>c[0].label+' · class '+show[c[0].dataIndex].cls,label:c=>c.dataset.type==='line'?' Cumulative: '+pct(c.raw):' Revenue: '+money(c.raw)}}},
+      scales:{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),
+        y2:{position:'right',min:0,max:100,grid:{display:false},border:{display:false},ticks:{callback:v=>v+'%',stepSize:20,color:K.text2}},
+        x:plainAxis({ticks:{display:!many,maxRotation:0,autoSkip:true,callback(v){const l=this.getLabelForValue(v);return l.length>12?l.slice(0,11)+'…':l;}}})}}});
+  const n=items.length;
+  $('paretoCap').textContent=n?`${cnt.A} of ${n} products (${pct(cnt.A/n*100,0)}) generate ${pct(rev.A/tot*100,0)} of revenue · A ${cnt.A} · B ${cnt.B} · C ${cnt.C}`+(items.length>40?' · top 40 shown':''):'No product revenue in the current filter';
+  tables.pareto={head:['Product','Revenue','Share','Cumulative','Class'],rows:items.map(o=>[DATA.prodNames[o.i],money(o.v),pct(o.v/tot*100),pct(o.cum),o.cls])};
+  pies.pareto={center:'Revenue by class',fmt:money,ordered:true,unit:'classes',items:['A','B','C'].map((k,j)=>({l:`Class ${k} (${cnt[k]} products)`,v:rev[k],c:[K.s[0],K.s[1],K.s[2]][j]}))};
+  AN.pareto={cnt,rev,tot,n,top:items.slice(0,5)};
+}
+function renderAnalytics(idx){
+  if(DATA.has.fc)renderForecast();
+  if(DATA.has.cust)renderRFM(idx);
+  if(DATA.has.prod)renderPareto(idx);
+}
+
+/* ---------------- executive report (automated, rule-based) ---------------- */
+function buildReportHTML(){
+  const idx=cur.idx,H=DATA.has,S=x=>esc(String(x));
+  const sales=idx.reduce((a,i)=>a+DATA.sales[i],0),profit=idx.reduce((a,i)=>a+DATA.profit[i],0),orders=countOrders(idx);
+  const custs=new Set();if(H.cust)for(const i of idx)custs.add(DATA.cust[i]);
+  const yr=state.year!=='All'?+state.year:null,Yd=cur.years,prev=yr&&Yd[yr-1]?Yd[yr-1]:null;
+  const chg=(a,b)=>b?((a-b)/Math.abs(b)*100):null,chip=v=>v==null?'':`<span class="${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${Math.abs(v).toFixed(1)}% vs ${yr-1}</span>`;
+  const kp=[['Total sales',money(sales),prev&&chg(sales,prev.s)],H.profit&&['Total profit',money(profit),prev&&chg(profit,prev.p)],
+    [H.order?'Orders':'Orders (rows)',nf.format(orders),prev&&chg(orders,prev.o.size)],H.cust&&['Customers',nf.format(custCount(custs)),prev&&chg(custCount(custs),custCount(prev.c))],
+    ['Avg order value',orders?money(sales/orders):'—',prev&&prev.o.size?chg(sales/orders,prev.s/prev.o.size):null],H.profit&&['Profit margin',sales?pct(profit/sales*100):'—',null]].filter(Boolean);
+  const top=(dim,labels,n)=>{const t=groupSum(idx,dim,'sales',labels.length);return t.map((v,i)=>({v,i,l:labels[i]})).filter(o=>o.v>0&&o.l!=='Unknown').sort((a,b)=>b.v-a.v).slice(0,n);};
+  const F=[],R=[];
+  if(prev){const g=chg(sales,prev.s);F.push(`Sales ${g>=0?'grew':'fell'} <b>${Math.abs(g).toFixed(1)}%</b> versus ${yr-1} (${money(prev.s)} → ${money(sales)}).`);}
+  if(H.cat){const c=top('cat',DATA.cats,3);if(c.length){F.push(`<b>${S(c[0].l)}</b> is the largest category with ${pct(c[0].v/sales*100)} of sales`+(c[1]?`, followed by ${S(c[1].l)} (${pct(c[1].v/sales*100)}).`:'.'));
+    if(c[0].v/sales>.5)R.push(`Revenue depends heavily on ${S(c[0].l)} (over half of sales). Grow the next categories to reduce concentration risk.`);}}
+  if(H.prod){const p=top('prod',DATA.prodNames,1);if(p.length)F.push(`The best-selling product is <b>${S(p[0].l)}</b> at ${money(p[0].v)} (${pct(p[0].v/sales*100)} of sales).`);}
+  if(H.state){const r=top('state',DATA.states,1);if(r.length)F.push(`<b>${S(r[0].l)}</b> is the top ${S(DATA.labels.state.toLowerCase())} with ${pct(r[0].v/sales*100)} of sales.`);}
+  if(H.profit&&sales){F.push(`Overall profit margin is <b>${pct(profit/sales*100)}</b>.`);}
+  if(H.disc&&H.profit){const b=discBands(idx),lo=b[0],hi=b[b.length-1];if(lo.n&&hi.n){const d=hi.avg-lo.avg;F.push(`Orders with ${hi.label} discount average a ${pct(hi.avg)} margin versus ${pct(lo.avg)} at ${lo.label}: a <b>${Math.abs(d).toFixed(1)}-point</b> ${d<0?'drop':'gain'}.`);
+    if(d<-10)R.push(`Deep discounts destroy margin. Cap discounts around 20% or limit them to clearance stock.`);}}
+  const fc=AN.fc;if(fc){F.push(`The forecast for <b>${fc.nextLabel}</b> is ${money(fc.next.v)} (95% range ${short(fc.next.lo)}–${short(fc.next.hi)}); the next six months total about ${money(fc.tot6)}`+(fc.g!=null?`, ${fc.g>=0?'up':'down'} ${Math.abs(fc.g).toFixed(1)}% on the same months a year earlier.`:'.'));
+    if(fc.seasonal&&fc.peak>=0)R.push(`Demand peaks in ${MONTHS[fc.peak]} and is weakest in ${MONTHS[fc.low]}. Plan inventory and campaigns 4–6 weeks ahead of the peak.`);
+    if(fc.g!=null&&fc.g<0)R.push(`The forecast points to lower sales than last year. Review pricing and marketing spend for the coming months.`);}
+  const rf=AN.rfm;if(rf){const ch=rf.agg[0],ar=rf.agg[4];F.push(`<b>Champions</b> are ${pct(ch.n/rf.N*100,0)} of customers but bring ${pct(rf.totRev?ch.rev/rf.totRev*100:0,0)} of revenue.`);
+    if(rf.totRev&&ar.rev/rf.totRev>.1)R.push(`${nf.format(ar.n)} <b>at-risk</b> customers hold ${pct(ar.rev/rf.totRev*100,0)} of revenue. Launch a win-back campaign (download the segment list from the dashboard).`);
+    R.push(`Reward the ${nf.format(ch.n)} Champions with loyalty perks and referral offers to protect your most valuable revenue.`);}
+  const pa=AN.pareto;if(pa&&pa.n){F.push(`<b>${pa.cnt.A}</b> of ${pa.n} products (${pct(pa.cnt.A/pa.n*100,0)}) generate ${pct(pa.rev.A/pa.tot*100,0)} of revenue (Pareto A class).`);
+    R.push(`Never let the ${pa.cnt.A} A-class products go out of stock; review the ${pa.cnt.C} C-class products for delisting or bundling.`);}
+  const isNum=v=>/^[\s$€£₹+\-−\d.,%]+(K|M|B|L|Cr)?$/.test(String(v));
+  const tbl=(head,rows)=>{const num=head.map((_,j)=>j>0&&rows.every(r=>isNum(r[j])));
+    return `<table><thead><tr>${head.map((h,j)=>`<th${num[j]?' class="n"':''}>${S(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,j)=>`<td${num[j]?' class="n"':''}>${S(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;};
+  const sections=[];
+  if(H.prod){const p=top('prod',DATA.prodNames,8);sections.push(['Top products',tbl(['Product','Revenue','Share'],p.map(o=>[o.l,money(o.v),pct(o.v/sales*100)]))]);}
+  if(H.state){const p=top('state',DATA.states,8);sections.push([`Top ${DATA.labels.state.toLowerCase()}s`,tbl([DATA.labels.state,'Revenue','Share'],p.map(o=>[o.l,money(o.v),pct(o.v/sales*100)]))]);}
+  if(rf)sections.push(['Customer segments (RFM)',tbl(['Segment','Customers','Revenue share','Next step'],SEGS.map((x,k)=>[x.k,nf.format(rf.agg[k].n),pct(rf.totRev?rf.agg[k].rev/rf.totRev*100:0),x.a]))]);
+  if(fc)sections.push(['Six-month sales forecast',tbl(['Month','Forecast','Low (95%)','High (95%)'],fc.rows.map(o=>[o.l,money(o.v),money(o.lo),money(o.hi)]))+`<p class="note">${fc.seasonal?'Seasonal trend model':'Linear trend model'}${fc.mape!=null?` · backtest accuracy ${Math.max(0,100-fc.mape).toFixed(1)}% (MAPE ${fc.mape.toFixed(1)}%)`:''}.</p>`]);
+  const scope=$('subtitle').textContent,when=new Date().toLocaleString();
+  const summary=`This report covers <b>${nf.format(orders)}</b> orders worth <b>${money(sales)}</b>${H.profit?` with ${money(profit)} profit (${pct(sales?profit/sales*100:0)} margin)`:''} for <b>${S(scope)}</b>.`+(F[1]?' '+F[1]:'');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sales performance report</title>
+<style>
+:root{--ink:#0f172a;--mut:#5b6475;--line:#e5e8ef;--acc:#257de0;--soft:#eef5fe}
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:var(--ink);font:14px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{max-width:900px;margin:24px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:40px 44px}
+.bar{max-width:900px;margin:18px auto 0;display:flex;gap:8px;justify-content:flex-end;padding:0 4px}
+.bar button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer}.bar button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.eyebrow{font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc);font-weight:700}
+h1{margin:4px 0 2px;font-size:26px;letter-spacing:-.5px}.meta{color:var(--mut);font-size:12.5px}
+h2{font-size:15px;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi .l{font-size:12px;color:var(--mut)}.kpi .v{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.up{color:#006c10;font-size:12px;font-weight:600}.down{color:#c42b2c;font-size:12px;font-weight:600}
+.summary{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:18px}
+ul{margin:0;padding-left:20px}li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);border-bottom:1px solid var(--line);padding:7px 6px}
+td{padding:7px 6px;border-bottom:1px solid var(--line)}.n{text-align:right}.note{color:var(--mut);font-size:12px;margin:6px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}.foot{margin-top:30px;color:var(--mut);font-size:11.5px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:700px){.page{padding:24px 18px;margin:12px;border-radius:12px}.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media print{body{background:#fff}.bar{display:none}.page{border:0;margin:0;padding:0;max-width:none}h2{break-after:avoid}table,li{break-inside:avoid}}
+</style></head><body>
+<div class="bar"><button onclick="(function(){var b=new Blob([document.documentElement.outerHTML],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sales_report.html';a.click();})()">Download HTML</button><button class="p" onclick="window.print()">Print / Save as PDF</button></div>
+<div class="page">
+<div class="eyebrow">Executive summary · automated insights</div>
+<h1>Sales performance report</h1>
+<div class="meta">${S(scope)} · source: ${S(RAW.name)} · generated ${S(when)}</div>
+<div class="kpis">${kp.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div>${k[2]!=null&&k[2]!==false?chip(k[2]):''}</div>`).join('')}</div>
+<div class="summary">${summary}</div>
+<h2>Key findings</h2><ul>${F.map(x=>`<li>${x}</li>`).join('')}</ul>
+${R.length?`<h2>Recommendations</h2><ul>${R.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+<div class="two">${sections.slice(0,2).map(([h,b])=>`<div><h2>${h}</h2>${b}</div>`).join('')}</div>
+${sections.slice(2).map(([h,b])=>`<h2>${h}</h2>${b}`).join('')}
+<div class="foot">Generated automatically by CommerceIQ from the data and filters on screen. Findings and recommendations are rule-based; review them before acting.</div>
+</div></body></html>`;
+}
+$('reportBtn').addEventListener('click',()=>{
+  if(!DATA){toast('info','Import data first','The report is built from the data on screen.');return;}
+  const html=buildReportHTML(),w=window.open('','_blank');
+  if(!w){downloadText(html,'sales_report.html');toast('info','Report downloaded','Pop-ups are blocked, so the report was saved as an HTML file.');return;}
+  w.document.open();w.document.write(html);w.document.close();
+});
+/* Small read-only API for automation (e.g. headless report generation) and tests. */
+/* Load a CSV passed in the URL: ?data=<same-origin URL>&name=<label>. Only same-origin URLs are accepted. */
+async function loadRemote(){
+  const q=new URLSearchParams(location.search),u=q.get('data');if(!u)return false;
+  let url;try{url=new URL(u,location.href);}catch(e){return false;}
+  if(url.origin!==location.origin){toast('err','Data URL blocked','Only data from this site can be loaded through the address bar.');return false;}
+  const name=(q.get('name')||url.pathname.split('/').pop()||'data')+'.csv';
+  const t=toast('info','Loading “'+esc(name.replace(/\.csv$/,''))+'”…','Fetching data from the server',60000);
+  try{const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();t.remove();
+    const f=prepareFile(name,Papa.parse(text,{skipEmptyLines:'greedy'}));f.remote=true;
+    await addPrepared([f],'replace',{quiet:true});
+    return !!DATA;
+  }catch(e){t.remove();toast('err','Could not load the data',esc(e.message||String(e)));return false;}
+}
+window.CommerceIQ=Object.freeze({session:()=>({storage,saving,files:FILES.map(f=>({name:f.name,label:f.label,rows:f.rows.length,sample:!!f.sample,remote:!!f.remote}))}),reportHTML:()=>DATA?buildReportHTML():null,analytics:()=>AN,filters:()=>({...state}),rows:()=>DATA?DATA.n:0});
+
 /* ---------------- master render ---------------- */
 function headerText(){
   const bits=[];
@@ -1589,6 +1954,7 @@ function render(){
   if(H.cat&&H.profit)renderWaterfall(idx);
   if(H.disc&&H.profit){renderDisc(bands);renderScatter(idx);}
   if(H.ship)renderShip(idx);
+  renderAnalytics(idx);
   renderDataTable();
   refreshTables();
 }
@@ -1596,7 +1962,7 @@ let pending=0;
 function update(){
   document.body.classList.add('busy');
   clearTimeout(pending);
-  pending=setTimeout(()=>{cur=compute();dt.page=0;render();document.body.classList.remove('busy');},0);
+  pending=setTimeout(()=>{cur=compute();dt.page=0;render();document.body.classList.remove('busy');saveUISoon();},0);
 }
 
 /* ---------------- theme, nav, export ---------------- */
@@ -1604,7 +1970,7 @@ function rebuildForTheme(){readTokens();paintThemeBtn();if(!DATA)return;Object.k
 $('themeBtn').addEventListener('click',()=>{
   const next=isDark()?'light':'dark';root.dataset.theme=next;
   try{localStorage.setItem('ciq-theme',next);}catch(e){}
-  rebuildForTheme();
+  rebuildForTheme();saveUISoon();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!root.dataset.theme)rebuildForTheme();});
 
@@ -1631,6 +1997,23 @@ $('exportBtn').addEventListener('click',()=>{
   const base=FILES.length>1?'companies':(FILES[0].name.replace(/\.csv$/i,'')||'orders');
   downloadText(lines.join('\n'),base+'_filtered'+(state.year!=='All'?'_'+state.year:'')+'.csv');
   toast('ok','Export ready',`${nf.format(rows.length)} rows downloaded with the current filters.`);
+});
+
+$('exportXlsxBtn').addEventListener('click',async()=>{
+  if(!DATA)return;
+  const t=toast('info','Preparing Excel file…','Loading the Excel writer',30000);
+  try{
+    const X=await loadXLSX(),rows=dtRows(),H=RAW.headers,aoa=[H];
+    for(const i of rows){const r=RAW.rows[i];aoa.push(H.map((_,c)=>{const v=r[c];if(RAW.numCol[c]){const n=toNum(v);return isFinite(n)?n:v;}return v;}));}
+    const wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet(aoa);
+    ws['!cols']=H.map(h=>({wch:Math.min(40,Math.max(10,String(h).length+2))}));
+    X.utils.book_append_sheet(wb,ws,'Orders');
+    const sm=[['Filter','Value'],...Object.entries(state).filter(([,v])=>v!=='All').map(([k,v])=>[k,DIMS[k]?DATA[DIMS[k][1]][+v]:v]),['Rows',rows.length]];
+    X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(sm),'Filters');
+    const base=FILES.length>1?'companies':(FILES[0].name.replace(/\.(csv|xlsx|xlsm)$/i,'')||'orders');
+    X.writeFile(wb,base+'_filtered'+(state.year!=='All'?'_'+state.year:'')+'.xlsx');
+    t.remove();toast('ok','Excel export ready',`${nf.format(rows.length)} rows with the current filters.`);
+  }catch(e){t.remove();toast('err','Excel export failed',esc(e.message||String(e)));}
 });
 
 /* ---------------- toasts ---------------- */
@@ -1803,16 +2186,29 @@ function prepareFile(name,res){
   const seen=new Set(),rows=[];let dups=0;
   for(const r of data.slice(1)){const k=r.join('\u0001');if(seen.has(k)){dups++;continue;}seen.add(k);rows.push(r);}
   const map=mapColumns(headers);
-  return {id:++fileSeq,name,label:companyName(name),headers,rows,map,dups,cur:detectCurrency(headers,rows,map)};
+  return {id:++fileSeq,uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name,label:companyName(name),headers,rows,map,dups,cur:detectCurrency(headers,rows,map)};
 }
-const parseAsync=file=>new Promise((ok,bad)=>Papa.parse(file,{skipEmptyLines:'greedy',complete:ok,error:bad}));
-const isCsv=f=>/\.csv$/i.test(f.name)||/csv|text\/plain|excel/.test(f.type);
+const isXlsx=f=>/\.xls[xm]$/i.test(f.name);
+let xlsxLib=null;
+/* SheetJS is only downloaded the first time an Excel file is imported or exported. */
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return xlsxLib||(xlsxLib=new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxLib=null;bad(new Error('Could not load the Excel reader. Check your internet connection or save the file as CSV.'));};document.head.appendChild(s);}));
+}
+async function parseAsync(file){
+  if(!isXlsx(file))return new Promise((ok,bad)=>Papa.parse(file,{skipEmptyLines:'greedy',complete:ok,error:bad}));
+  const X=await loadXLSX(),wb=X.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  return {data:X.utils.sheet_to_json(ws,{header:1,raw:false,defval:'',dateNF:'yyyy-mm-dd'})};
+}
+const isCsv=f=>/\.csv$/i.test(f.name)||isXlsx(f)||/csv|text\/plain/.test(f.type);
 function uniqueLabels(){const used=new Set();FILES.forEach(f=>{let l=f.label.trim()||'Company',k=2;const base=l;while(used.has(l.toLowerCase()))l=base+' ('+(k++)+')';f.label=l;used.add(l.toLowerCase());});}
 
 async function importFiles(list,mode){
   const files=[...list];if(!files.length)return;
   const bad=files.filter(f=>!isCsv(f));
-  if(bad.length)toast('err','Unsupported file',`${bad.map(f=>esc(f.name)).join(', ')} ${bad.length>1?'are':'is'} not a CSV. Excel users: File → Save As → CSV.`);
+  if(bad.length)toast('err','Unsupported file',`${bad.map(f=>esc(f.name)).join(', ')} ${bad.length>1?'are':'is'} not a CSV or Excel (.xlsx) file.`);
   const ready=[];
   for(const file of files.filter(isCsv)){
     const t=toast('info','Reading “'+file.name+'”…','Parsing '+(file.size/1048576).toFixed(1)+' MB',60000);
@@ -1821,7 +2217,7 @@ async function importFiles(list,mode){
   }
   await addPrepared(ready,mode);
 }
-async function addPrepared(ready,mode){
+async function addPrepared(ready,mode,opt={}){
   const good=[];
   for(const f of ready){
     const can=fileCan(f);
@@ -1838,7 +2234,7 @@ async function addPrepared(ready,mode){
   uniqueLabels();
   if(!curManual){const c=FILES.map(f=>f.cur).find(Boolean);if(c)applyCurrency(c);}
   if(!rebuild(true)){FILES=prev;return;}
-  good.forEach(f=>{
+  if(!opt.quiet)good.forEach(f=>{
     const st=lastStats.find(x=>x.f===f)||{kept:0,skipped:0};
     const mapped=Object.keys(f.map).filter(k=>LABEL[k]).map(k=>`${LABEL[k]} ← “${esc(f.headers[f.map[k]])}”`);
     const notes=[st.skipped&&`${nf.format(st.skipped)} rows skipped (invalid date or sales)`,f.dups&&`${nf.format(f.dups)} duplicate rows removed`].filter(Boolean).join(', ');
@@ -1848,7 +2244,7 @@ async function addPrepared(ready,mode){
 }
 let lastStats=[];
 function rebuild(reset){
-  if(!FILES.length){DATA=null;document.body.classList.add('nodata');setView('dash');return true;}
+  if(!FILES.length){DATA=null;document.body.classList.add('nodata');setView('dash');schedulePersist();return true;}
   try{lastStats=buildModel(FILES);}catch(e){toast('err','Could not build the dashboard',e.message);return false;}
   if(reset){Object.keys(state).forEach(k=>state[k]='All');dt.q='';dt.sort=-1;dt.dir=1;dt.page=0;$('dtSearch').value='';}
   else{for(const k in DIMS)if(state[k]!=='All'&&+state[k]>=DATA[DIMS[k][1]].length)state[k]='All';}
@@ -1862,6 +2258,7 @@ function rebuild(reset){
   cur=compute();render();
   if(view==='compare')renderCompare();
   if(reset)window.scrollTo({top:0});
+  schedulePersist();
   return true;
 }
 $('fileInput').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';importFiles(fl,'replace');});
@@ -1869,17 +2266,11 @@ $('cmpInput').addEventListener('change',e=>{const fl=[...e.target.files];e.targe
 $('importBtn').addEventListener('click',()=>$('fileInput').click());
 $('wlImport').addEventListener('click',()=>$('fileInput').click());
 $('fileChip').addEventListener('click',()=>{if(!FILES.length)return;if(FILES.length>1)setView('compare');else openMapping(FILES[0],false).then(ok=>{if(ok)rebuild(false);});});
-$('sampleBtn').addEventListener('click',async()=>{
-  const t=toast('info','Loading sample dataset…','Fetching the cleaned demo CSV',60000);
-  try{
-    const r=await fetch('../data/cleaned/ecommerce_sales_clean.csv');if(!r.ok)throw new Error('HTTP '+r.status);
-    const text=await r.text();t.remove();
-    await addPrepared([prepareFile('sample_ecommerce_sales.csv',Papa.parse(text,{skipEmptyLines:'greedy'}))],'replace');
-  }catch(e){t.remove();toast('err','Sample not available','The sample loads only when the dashboard is served from the project (e.g. <b>python -m http.server</b>). You can still import any CSV file.');}
-});
+$('sampleBtn').addEventListener('click',()=>loadSample());
 document.querySelectorAll('#curSeg button').forEach(b=>b.addEventListener('click',()=>{
   curManual=true;try{localStorage.setItem('ciq-cur',b.dataset.c);}catch(e){}
   applyCurrency(b.dataset.c);if(DATA){render();if(view==='compare')renderCompare();}
+  saveUISoon();
 }));
 
 /* ---------------- column mapping dialog ---------------- */
@@ -1929,6 +2320,7 @@ function setView(v){
   view=v;document.body.classList.toggle('view-compare',v==='compare');
   $('viewTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
   if(v==='compare'){navLinks.forEach(a=>a.classList.toggle('active',a.dataset.view==='compare'));window.scrollTo({top:0});if(DATA)renderCompare();}
+  saveUISoon();
 }
 $('viewTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.view);});
 document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',e=>{
@@ -2062,10 +2454,10 @@ $('cmpFiles').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matche
 $('cmpFiles').addEventListener('click',e=>{
   if(e.target.closest('#cmpAdd')){$('cmpInput').click();return;}
   const m=e.target.closest('[data-map]');if(m){const f=FILES[+m.dataset.map];openMapping(f,false).then(ok=>{if(ok)rebuild(false);});return;}
-  const d=e.target.closest('[data-del]');if(d){const f=FILES[+d.dataset.del];FILES.splice(+d.dataset.del,1);rebuild(true);if(FILES.length)setView('compare');toast('info','Removed “'+f.label+'”',FILES.length?'The dashboard now uses the remaining files.':'Import a CSV to start again.');}
+  const d=e.target.closest('[data-del]');if(d){const f=FILES[+d.dataset.del];FILES.splice(+d.dataset.del,1);rebuild(true);if(FILES.length)setView('compare');else loadSample({quiet:true});toast('info','Removed “'+f.label+'”',FILES.length?'The dashboard now uses the remaining files.':'Import a CSV to start again.');}
 });
-$('cmpYear').addEventListener('change',e=>{cmp.year=e.target.value;renderCompare();});
-$('cmpMetric').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cmp.metric=b.dataset.m;renderCompare();});
+$('cmpYear').addEventListener('change',e=>{cmp.year=e.target.value;renderCompare();saveUISoon();});
+$('cmpMetric').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cmp.metric=b.dataset.m;renderCompare();saveUISoon();});
 $('templateBtn').addEventListener('click',()=>{
   const H=['Order ID','Order Date','Customer ID','Gender','Age','State','City','Category','Sub-Category','Product Name','Quantity','Unit Price','Discount','Sales','Profit','Payment Method','Shipping Mode'];
   const R=[['ORD-0001','2024-01-15','CUST-001','Female','29','California','Los Angeles','Electronics','Laptops','Dell Laptop','1','899.00','0.10','809.10','121.37','Credit Card','Standard'],
@@ -2114,11 +2506,166 @@ let dtT;$('dtSearch').addEventListener('input',e=>{clearTimeout(dtT);dtT=setTime
 $('dtPrev').addEventListener('click',()=>{dt.page=Math.max(0,dt.page-1);renderDataTable();});
 $('dtNext').addEventListener('click',()=>{dt.page++;renderDataTable();});
 $('dtSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dt.size=+b.dataset.s;dt.page=0;
-  $('dtSize').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderDataTable();});
+  $('dtSize').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderDataTable();saveUISoon();});
+
+/* ---------------- saved sessions (IndexedDB via idb-keyval) ----------------
+   After a file is parsed, its parsed rows (not the CSV text), headers and column map are stored in
+   this browser's IndexedDB, one key per file/company, plus a small metadata record and the UI state.
+   A refresh restores them without re-parsing. Nothing is ever sent to a server.
+   Keys: ciq:session (metadata) · ciq:file:<uid> (rows) · ciq:ui (filters, view, comparison, table size).
+   Theme and a manually chosen currency stay in their tiny localStorage keys: the theme must be applied
+   before first paint, which asynchronous IndexedDB cannot do. */
+const IDB=window.idbKeyval||null,SV=1,K_META='ciq:session',K_UI='ciq:ui',fKey=uid=>'ciq:file:'+uid;
+const REMOTE=!!new URLSearchParams(location.search).get('data');
+let storage=IDB?'ok':'unavailable',saving=false,persistT=0,uiT=0,warnedStore=false,persistRun=Promise.resolve();
+const isUserData=()=>FILES.some(f=>!f.sample&&!f.remote);
+const dataSig=()=>FILES.map(f=>f.name+':'+f.rows.length).join('|');
+function storageProblem(e){
+  storage='unavailable';console.warn('Saved session unavailable:',e);
+  if(!warnedStore&&isUserData()){warnedStore=true;
+    toast('info','Not saved in this browser','Browser storage is unavailable (private mode, blocked or full), so this data will be gone after a refresh. The dashboard still works.',10000);}
+  setStatus();
+}
+function setStatus(){
+  const el=$('dataStatus'),tx=$('dsText'),clr=$('clearData');
+  if(!FILES.length||!DATA){el.hidden=true;return;}
+  el.hidden=false;el.className='data-status';clr.hidden=true;
+  const first=FILES[0].name+(FILES.length>1?` + ${FILES.length-1} more`:'');
+  if(FILES.every(f=>f.remote)){tx.textContent=`Loaded: ${first} · from the server`;return;}
+  if(!isUserData()){el.classList.add('sample');tx.textContent=`Loaded: sample dataset (${nf.format(DATA.n)} orders) · import a CSV to analyse your own data`;return;}
+  if(saving){el.classList.add('saving');tx.textContent=`Loaded: ${first} · saving in this browser…`;return;}
+  if(storage==='ok'){tx.textContent=`Loaded: ${first} · saved in this browser`;clr.hidden=false;}
+  else{el.classList.add('unsaved');tx.textContent=`Loaded: ${first} · not saved (browser storage unavailable)`;}
+  el.title=storage==='ok'&&isUserData()?'Your data is stored only in this browser (IndexedDB) and never uploaded.':'';
+}
+function schedulePersist(){
+  if(REMOTE)return;
+  if(IDB&&FILES.some(f=>!f.sample&&!f.remote&&!f.stored)){saving=true;}   // only new rows show "saving…"
+  setStatus();clearTimeout(persistT);
+  persistT=setTimeout(()=>{persistRun=persistRun.then(persistFiles);},0);
+}
+async function clearSaved(meta,keepUI){
+  if(!IDB)return;
+  const m=meta===undefined?await IDB.get(K_META):meta;
+  await IDB.delMany([K_META,...(keepUI?[]:[K_UI]),...((m&&m.files)||[]).map(x=>x.key)]);
+}
+async function persistFiles(){
+  if(REMOTE)return;
+  if(!IDB){saving=false;if(isUserData())storageProblem(new Error('idb-keyval did not load'));return;}
+  try{
+    const old=await IDB.get(K_META);
+    if(!isUserData()){await clearSaved(old||null,true);saving=false;setStatus();return;}
+    const files=[];
+    for(const f of FILES){
+      const key=fKey(f.uid);
+      // rows are immutable once parsed: write them only the first time this file is saved
+      if(!(old&&old.files&&old.files.some(m=>m.key===key)))
+        await IDB.set(key,{v:SV,name:f.name,headers:f.headers,rows:f.rows,dups:f.dups,cur:f.cur,sample:!!f.sample});
+      f.stored=true;
+      const st=lastStats.find(x=>x.f===f)||{};
+      files.push({key,name:f.name,label:f.label,map:f.map,rowsInFile:f.rows.length,rowsLoaded:st.kept||0});
+    }
+    // metadata last: if the tab closes mid-save, the previous complete session is still valid
+    await IDB.set(K_META,{v:SV,savedAt:new Date().toISOString(),files,rows:DATA?DATA.n:0,dateMin:DATA?DATA.dateMin:null,dateMax:DATA?DATA.dateMax:null});
+    if(old&&old.files){const gone=old.files.map(m=>m.key).filter(k=>!files.some(x=>x.key===k));if(gone.length)await IDB.delMany(gone);}
+    storage='ok';saving=false;
+  }catch(e){saving=false;storageProblem(e);return;}
+  setStatus();saveUISoon();
+}
+function uiState(){
+  const filters={};for(const k in DIMS)filters[k]=state[k]==='All'?'All':DATA[DIMS[k][1]][+state[k]];
+  return {v:SV,sig:dataSig(),year:String(state.year),filters,view,cmp:{year:String(cmp.year),metric:cmp.metric},dtSize:dt.size,
+          prefs:{currency:curManual?CUR:null,theme:root.dataset.theme||null}};
+}
+/* Currency and theme are preferences, not tied to a dataset: applied whatever data is loaded. */
+function applyPrefs(u){
+  const p=u&&u.prefs;if(!p)return;
+  if(p.currency&&CUR_LOC[p.currency]&&p.currency!==CUR){curManual=true;applyCurrency(p.currency);try{localStorage.setItem('ciq-cur',p.currency);}catch(e){}}
+  if((p.theme==='dark'||p.theme==='light')&&p.theme!==root.dataset.theme){root.dataset.theme=p.theme;try{localStorage.setItem('ciq-theme',p.theme);}catch(e){}readTokens();paintThemeBtn();
+    Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k];});}
+}
+function saveUISoon(){
+  if(REMOTE||!IDB||!DATA)return;
+  clearTimeout(uiT);uiT=setTimeout(async()=>{try{await IDB.set(K_UI,uiState());}catch(e){/* UI state is a convenience; ignore */}},300);
+}
+async function restoreUI(){
+  if(!IDB||!DATA)return false;
+  let u;try{u=await IDB.get(K_UI);}catch(e){return false;}
+  if(!u||u.v!==SV)return false;
+  applyPrefs(u);
+  if(u.sig!==dataSig()){cur=compute();render();return false;} // filters were saved for different data: ignore them
+  for(const k in DIMS){const name=u.filters&&u.filters[k];if(!name||name==='All')continue;
+    const i=DATA[DIMS[k][1]].indexOf(name);if(i>=0)state[k]=String(i);}
+  if(u.year==='All'||YEARS.includes(+u.year))state.year=u.year;
+  if(u.cmp){if(u.cmp.year==='All'||YEARS.includes(+u.cmp.year))cmp.year=u.cmp.year;if(['sales','profit','orders'].includes(u.cmp.metric))cmp.metric=u.cmp.metric;}
+  if([25,50,100].includes(u.dtSize)){dt.size=u.dtSize;$('dtSize').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===dt.size)));}
+  buildSelects();buildYear();cur=compute();dt.page=0;render();
+  if(u.view==='compare'&&FILES.length>1)setView('compare');
+  return true;
+}
+async function restoreSession(){
+  if(!IDB)return false;
+  const meta=await IDB.get(K_META);
+  if(!meta||meta.v!==SV||!Array.isArray(meta.files)||!meta.files.length)return false;
+  const files=[];
+  for(const m of meta.files){
+    const d=await IDB.get(m.key);
+    if(!d||!Array.isArray(d.rows)||!Array.isArray(d.headers))throw new Error('The saved copy of “'+m.name+'” is incomplete.');
+    files.push({id:++fileSeq,uid:m.key.slice(9),name:d.name,label:m.label,headers:d.headers,rows:d.rows,map:m.map,dups:d.dups,cur:d.cur,sample:!!d.sample,stored:true});
+  }
+  FILES=files;uniqueLabels();
+  if(!curManual){const c=FILES.map(f=>f.cur).find(Boolean);if(c)applyCurrency(c);}
+  if(!rebuild(true)){FILES=[];return false;}
+  await restoreUI();
+  toast('ok','Welcome back',`Restored ${esc(FILES.length>1?FILES.length+' companies':'“'+FILES[0].name+'”')} from this browser · ${nf.format(DATA.n)} rows, saved ${esc(new Date(meta.savedAt).toLocaleString())}.`,5000);
+  return true;
+}
+async function loadSample(opt={}){
+  const t=opt.quiet?null:toast('info','Loading sample dataset…','Fetching the cleaned demo CSV',60000);
+  try{
+    const r=await fetch('../data/cleaned/ecommerce_sales_clean.csv');if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();if(t)t.remove();
+    const f=prepareFile('sample_ecommerce_sales.csv',Papa.parse(text,{skipEmptyLines:'greedy'}));f.sample=true;
+    await addPrepared([f],'replace',{quiet:true});
+    if(opt.restoreUI)await restoreUI();
+    return !!DATA;
+  }catch(e){
+    if(t)t.remove();
+    if(!opt.quiet)toast('err','Sample not available','The sample loads only when the dashboard is served from the project (e.g. <b>python -m http.server</b>). You can still import any CSV file.');
+    return false;
+  }
+}
+$('clearData').addEventListener('click',async()=>{
+  if(!confirm('Delete the data saved in this browser and load the sample dataset instead?'))return;
+  try{await clearSaved();}catch(e){storageProblem(e);}
+  FILES=[];DATA=null;document.body.classList.add('nodata','booting');
+  const ok=await loadSample({quiet:true});
+  document.body.classList.remove('booting');
+  if(!ok)rebuild(true);
+  setStatus();
+  toast('ok','Saved data deleted',ok?'Your data was removed from this browser. The sample dataset is loaded.':'Your data was removed from this browser. Import a CSV to start again.');
+});
+async function boot(){
+  const sub=$('subtitle');
+  try{
+    if(REMOTE){sub.textContent='Loading data from the server…';if(await loadRemote())return;}
+    else{
+      sub.textContent='Restoring your data…';
+      let ok=false;
+      try{ok=await restoreSession();}
+      catch(e){console.warn('Restore failed:',e);storage='unavailable';FILES=[];
+        toast('info','Saved data could not be restored','Browser storage is unavailable or the saved copy is damaged, so the sample dataset is shown instead.',9000);}
+      if(!ok)ok=await loadSample({quiet:true,restoreUI:true});
+      if(ok)return;
+    }
+    sub.textContent='No data loaded · import a CSV file to begin';
+  }catch(e){console.error(e);sub.textContent='No data loaded · import a CSV file to begin';}
+  finally{document.body.classList.remove('booting');setStatus();}
+}
 
 /* ---------------- boot ---------------- */
 readTokens();paintThemeBtn();applyCurrency(CUR);
-/* No data is bundled: the dashboard starts on the import screen. */
+boot();
 })();
 </script>
 </body>
