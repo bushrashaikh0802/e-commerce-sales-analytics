@@ -1,0 +1,65 @@
+name: CI
+
+# Tests the data pipeline and the Django app, regenerates the automated report,
+# and checks the production build — on every push / pull request and every Monday.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-report:
+    runs-on: ubuntu-latest
+    env:
+      CIQ_AI: "off"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Data-pipeline tests
+        run: python -m pytest -q
+
+      - name: Web app tests
+        working-directory: webapp
+        run: python -m pytest -q
+
+      - name: Django deployment checks
+        working-directory: webapp
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-only-not-secret-${{ github.run_id }}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          DJANGO_ALLOWED_HOSTS: example.com
+        run: |
+          python manage.py check --deploy --fail-level ERROR
+          python manage.py collectstatic --noinput -v 0
+          python manage.py makemigrations --check --dry-run
+
+      - name: Generate the business-insights report
+        run: python python/generate_report.py --out build/report
+
+      - name: Run the SQL analysis
+        run: python python/load_to_sql.py --db build/ecommerce.db > build/sql_results.txt
+
+      - name: Check the dashboard build
+        run: python python/build_dashboard.py
+
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-insights-report
+          path: |
+            build/report
+            build/sql_results.txt

@@ -1,0 +1,19 @@
+category,rank_in_category,product_name,sales,units
+Beauty,1,Maybelline Makeup,369935.02,2785
+Beauty,2,L'Oreal Makeup,305510.93,2723
+Beauty,3,Nivea Skincare,275864.53,2818
+Books,1,Penguin Non-Fiction,127603.15,2689
+Books,2,OReilly Non-Fiction,126800.19,2803
+Books,3,HarperCollins Fiction,48903.77,2722
+Electronics,1,Apple Laptops,3642438.87,2596
+Electronics,2,HP Laptops,3552872.7,2727
+Electronics,3,Apple Smartphones,2547083.86,2732
+Fashion,1,Titan Watches,1329710.9,2578
+Fashion,2,Fossil Watches,942936.78,2711
+Fashion,3,Bata Footwear,567740.69,2753
+Home & Kitchen,1,Ashley Furniture,1921057.35,2578
+Home & Kitchen,2,IKEA Furniture,1602222.35,2639
+Home & Kitchen,3,LG Appliances,1500038.47,2746
+Sports,1,TheNorthFace Outdoor,775368.19,2624
+Sports,2,Adidas Fitness,591855.03,2503
+Sports,3,Reebok Fitness,560354.06,2666

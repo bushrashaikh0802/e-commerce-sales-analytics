@@ -1,0 +1,57 @@
+Product,revenue,share_pct,cumulative_pct,class
+Apple Laptops,1306768.2,8.71,8.71,A
+HP Laptops,1106338.0,7.38,16.09,A
+Apple Smartphones,823545.13,5.49,21.58,A
+Samsung Smartphones,792096.03,5.28,26.86,A
+Dell Laptops,732527.53,4.88,31.74,A
+Sony Cameras,658853.5,4.39,36.14,A
+Google Smartphones,645903.3,4.31,40.44,A
+Ashley Furniture,601130.41,4.01,44.45,A
+Nikon Cameras,595307.41,3.97,48.42,A
+IKEA Furniture,493259.32,3.29,51.71,A
+Bosch Appliances,469617.32,3.13,54.84,A
+Lenovo Laptops,465913.49,3.11,57.95,A
+Philips Appliances,458399.71,3.06,61.0,A
+Titan Watches,453252.97,3.02,64.03,A
+LG Appliances,452084.99,3.01,67.04,A
+Canon Cameras,389786.42,2.6,69.64,A
+Fossil Watches,329048.58,2.19,71.83,A
+Wayfair Furniture,319349.83,2.13,73.96,A
+TheNorthFace Outdoor,279035.0,1.86,75.82,A
+JBL Headphones,272203.04,1.81,77.64,A
+OnePlus Smartphones,251076.1,1.67,79.31,A
+Apple Headphones,249575.1,1.66,80.97,A
+Adidas Fitness,218814.38,1.46,82.43,B
+Reebok Fitness,196190.79,1.31,83.74,B
+Bata Footwear,192186.16,1.28,85.02,B
+Bose Headphones,163699.36,1.09,86.11,B
+Casio Watches,136353.15,0.91,87.02,B
+Zara Men's Wear,134493.39,0.9,87.92,B
+Adidas Footwear,124840.5,0.83,88.75,B
+Decathlon Outdoor,117136.56,0.78,89.53,B
+Maybelline Makeup,115075.69,0.77,90.3,B
+Zara Women's Wear,114320.19,0.76,91.06,B
+Nike Fitness,106689.16,0.71,91.77,B
+L'Oreal Makeup,104875.29,0.7,92.47,B
+Forever21 Women's Wear,102440.61,0.68,93.16,B
+Nike Women's Wear,97000.77,0.65,93.8,B
+Nike Footwear,94733.24,0.63,94.44,B
+Nivea Skincare,89325.27,0.6,95.03,B
+Prestige Cookware,86601.01,0.58,95.61,C
+Tefal Cookware,83242.97,0.56,96.16,C
+Puma Footwear,75776.53,0.51,96.67,C
+Olay Skincare,72237.76,0.48,97.15,C
+H&M Women's Wear,61466.93,0.41,97.56,C
+Columbia Outdoor,58067.44,0.39,97.95,C
+Sony Headphones,44442.73,0.3,98.24,C
+OReilly Non-Fiction,41595.63,0.28,98.52,C
+Penguin Non-Fiction,40064.96,0.27,98.79,C
+Levis Men's Wear,33061.17,0.22,99.01,C
+H&M Men's Wear,30807.48,0.21,99.21,C
+Nike Men's Wear,30543.23,0.2,99.42,C
+Hawkins Cookware,19918.75,0.13,99.55,C
+HarperCollins Fiction,17072.27,0.11,99.66,C
+Wiley Non-Fiction,14397.49,0.1,99.76,C
+MAC Makeup,13436.1,0.09,99.85,C
+Penguin Fiction,11998.51,0.08,99.93,C
+Neutrogena Skincare,10598.74,0.07,100.0,C

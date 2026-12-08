@@ -1,0 +1,118 @@
+{
+  "year": 2024,
+  "kpis": {
+    "sales": 14998575.59,
+    "profit": 3158049.67,
+    "orders": 16634,
+    "customers": 4091,
+    "aov": 901.681831790309,
+    "margin_pct": 21.055663926550242
+  },
+  "change_vs_previous_year_pct": {
+    "sales": -1.630071065532294,
+    "profit": -1.2669934206741045,
+    "orders": -0.29968832414289137,
+    "customers": 0.8877928483353885,
+    "aov": -1.3343817276265926,
+    "margin_pts": 0.07742943453499862
+  },
+  "forecast": {
+    "model": "seasonal_trend",
+    "mape_pct": 4.027159119062058,
+    "next_6_months": [
+      {
+        "month": "Jan 2025",
+        "forecast": 1189135.45,
+        "low_95": 1050159.4,
+        "high_95": 1328111.5
+      },
+      {
+        "month": "Feb 2025",
+        "forecast": 1009483.53,
+        "low_95": 868641.95,
+        "high_95": 1150325.11
+      },
+      {
+        "month": "Mar 2025",
+        "forecast": 1108366.64,
+        "low_95": 965683.92,
+        "high_95": 1251049.37
+      },
+      {
+        "month": "Apr 2025",
+        "forecast": 1018910.44,
+        "low_95": 874410.03,
+        "high_95": 1163410.86
+      },
+      {
+        "month": "May 2025",
+        "forecast": 1103085.39,
+        "low_95": 956789.87,
+        "high_95": 1249380.91
+      },
+      {
+        "month": "Jun 2025",
+        "forecast": 1107180.85,
+        "low_95": 959111.99,
+        "high_95": 1255249.71
+      }
+    ],
+    "anomalies": [
+      {
+        "month": "Dec 2023",
+        "z": 3.553875086988449,
+        "actual": 2510168.16,
+        "expected": 2261605.186612305
+      }
+    ]
+  },
+  "rfm_segments": {
+    "Champions": {
+      "customers": 1004,
+      "revenue_share_pct": 51.44
+    },
+    "Loyal": {
+      "customers": 1012,
+      "revenue_share_pct": 26.58
+    },
+    "Promising": {
+      "customers": 355,
+      "revenue_share_pct": 1.91
+    },
+    "Needs attention": {
+      "customers": 345,
+      "revenue_share_pct": 1.79
+    },
+    "At risk": {
+      "customers": 492,
+      "revenue_share_pct": 13.89
+    },
+    "Hibernating": {
+      "customers": 883,
+      "revenue_share_pct": 4.38
+    }
+  },
+  "pareto": {
+    "A": 22,
+    "B": 16,
+    "C": 18
+  },
+  "findings": [
+    "Sales fell **1.6%** versus 2023 ($15,247,114 \u2192 $14,998,576); profit changed -1.3% and margin moved +0.1 points to 21.1%.",
+    "**Electronics** is the largest category with 56.7% of sales, followed by Home & Kitchen (19.9%).",
+    "**Colorado** is the top state with 9.6% of sales.",
+    "Orders with a 31%+ discount average a -9.9% margin versus 27.9% with no discount: a **37.7-point** drop.",
+    "The forecast for **Jan 2025** is $1,189,135 (95% range $1.05M\u2013$1.33M); the next six months total about $6,536,162, up 4.5% on the same months a year earlier.",
+    "Unusual months flagged by the model: Dec 2023 (above expected by $248.56K).",
+    "**Champions** are 25% of customers but bring 51% of revenue.",
+    "**22** of 56 products (39%) generate 81% of revenue (Pareto class A)."
+  ],
+  "recommendations": [
+    "Revenue depends heavily on Electronics (57% of sales). Grow the next categories to reduce concentration risk.",
+    "Deep discounts destroy margin. Cap discounts around 20% or limit them to clearance stock.",
+    "Demand peaks in Nov (\u00d71.86 the average month) and is weakest in Sep. Plan inventory and campaigns 4\u20136 weeks ahead of the peak.",
+    "492 **at-risk** customers hold 14% of revenue. Launch a win-back campaign (list in `data/rfm_customer_segments.csv`).",
+    "Reward the 1,004 Champions with loyalty perks and referral offers.",
+    "Never let the 22 A-class products go out of stock; review the 18 C-class products for delisting or bundling."
+  ]
+}

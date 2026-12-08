@@ -1,8 +1,17 @@
-# Ecommerce-Sales-Analytics — Python dependencies
+# CommerceIQ / E-commerce Sales Analytics: Python dependencies
 # Install with:  pip install -r requirements.txt
+
+# data pipeline & analytics
 pandas>=2.0
 numpy>=1.24
 matplotlib>=3.7
 seaborn>=0.12
-openpyxl>=3.1          # Excel (.xlsx) read/write
-mysql-connector-python>=8.0   # load cleaned data into MySQL (Step 3)
+openpyxl>=3.1                 # Excel (.xlsx) read/write
+mysql-connector-python>=8.0   # optional: load the star schema into MySQL
+
+# web application (webapp/)
+django>=5.1,<6
+reportlab>=4.0                # PDF reports
+anthropic>=0.40               # AI insights (Claude API); optional at runtime
+whitenoise>=6.7               # static files in production
+gunicorn>=23                  # production WSGI server (Linux)

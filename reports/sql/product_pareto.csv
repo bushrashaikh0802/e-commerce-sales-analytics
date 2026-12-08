@@ -1,0 +1,57 @@
+product_name,sales,cumulative_pct,abc_class
+Apple Laptops,3642438.87,8.04,A
+HP Laptops,3552872.7,15.89,A
+Apple Smartphones,2547083.86,21.52,A
+Samsung Smartphones,2409094.11,26.84,A
+Dell Laptops,2284148.02,31.88,A
+Google Smartphones,1953671.08,36.2,A
+Sony Cameras,1949781.0,40.51,A
+Ashley Furniture,1921057.35,44.75,A
+Nikon Cameras,1797702.34,48.72,A
+IKEA Furniture,1602222.35,52.26,A
+LG Appliances,1500038.47,55.57,A
+Bosch Appliances,1498612.98,58.88,A
+Lenovo Laptops,1476713.78,62.14,A
+Titan Watches,1329710.9,65.08,A
+Philips Appliances,1295871.35,67.94,A
+Canon Cameras,1080195.75,70.33,A
+Wayfair Furniture,946303.17,72.42,A
+Fossil Watches,942936.78,74.5,A
+JBL Headphones,831540.78,76.34,A
+TheNorthFace Outdoor,775368.19,78.05,A
+Apple Headphones,741137.6,79.69,A
+OnePlus Smartphones,722051.23,81.28,A
+Adidas Fitness,591855.03,82.59,B
+Bata Footwear,567740.69,83.84,B
+Reebok Fitness,560354.06,85.08,B
+Bose Headphones,488412.66,86.16,B
+Casio Watches,411512.28,87.07,B
+Decathlon Outdoor,400279.86,87.95,B
+Zara Men's Wear,384416.25,88.8,B
+Maybelline Makeup,369935.02,89.62,B
+Adidas Footwear,364031.66,90.42,B
+Zara Women's Wear,350332.02,91.19,B
+Forever21 Women's Wear,315094.18,91.89,B
+L'Oreal Makeup,305510.93,92.57,B
+Nike Fitness,293874.58,93.21,B
+Nike Women's Wear,292015.54,93.86,B
+Nike Footwear,279790.73,94.48,B
+Nivea Skincare,275864.53,95.09,B
+Tefal Cookware,250368.35,95.64,C
+Prestige Cookware,235160.7,96.16,C
+Puma Footwear,232155.28,96.67,C
+Olay Skincare,216044.5,97.15,C
+H&M Women's Wear,187326.51,97.56,C
+Columbia Outdoor,176784.62,97.95,C
+Sony Headphones,130756.55,98.24,C
+Penguin Non-Fiction,127603.15,98.52,C
+OReilly Non-Fiction,126800.19,98.8,C
+Levis Men's Wear,99239.0,99.02,C
+Nike Men's Wear,95325.87,99.23,C
+H&M Men's Wear,89431.38,99.43,C
+Hawkins Cookware,62565.27,99.57,C
+HarperCollins Fiction,48903.77,99.68,C
+Wiley Non-Fiction,41480.84,99.77,C
+MAC Makeup,39090.2,99.86,C
+Penguin Fiction,34640.6,99.93,C
+Neutrogena Skincare,30754.78,100.0,C

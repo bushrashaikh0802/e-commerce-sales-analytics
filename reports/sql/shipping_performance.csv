@@ -1,0 +1,5 @@
+shipping_mode,orders,sales,avg_order_value,avg_delivery_days,margin_pct
+Standard,22433,20363138.62,907.73,4.52,20.98
+Express,14066,12596668.06,895.54,4.52,21.05
+Second Class,7416,6797189.89,916.56,4.53,21.15
+Same Day,6045,5519007.67,912.99,4.51,20.98
