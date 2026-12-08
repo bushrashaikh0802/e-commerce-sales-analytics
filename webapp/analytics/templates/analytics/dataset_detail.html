@@ -1,0 +1,62 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}{{ ds.name }}{% endblock %}
+{% block heading %}{{ ds.name }}{% endblock %}
+{% block subheading %}{{ ds.original_filename }} · uploaded {{ ds.created_at|date:"d M Y H:i" }} by {{ ds.uploaded_by|default:"—" }}{% endblock %}
+{% block actions %}
+{% if ds.is_ready %}
+<a class="btn" href="{% url 'explore' ds.pk %}"><span data-ic="compass" data-sz="16"></span>Explore</a>
+<div class="dropdown"><button class="btn" data-dropdown><span data-ic="download" data-sz="16"></span>Cleaned data<span data-ic="down" data-sz="14"></span></button>
+  <div class="menu"><a href="{% url 'dataset_download' ds.pk 'csv' %}"><span data-ic="file" data-sz="15"></span>CSV</a><a href="{% url 'dataset_download' ds.pk 'xlsx' %}"><span data-ic="table" data-sz="15"></span>Excel (.xlsx)</a></div></div>
+<form class="inline" method="post" action="{% url 'dataset_activate' ds.pk %}">{% csrf_token %}<button class="btn primary"><span data-ic="grid" data-sz="16"></span>Analyse</button></form>
+{% endif %}
+{% if is_admin %}<form class="inline" method="post" action="{% url 'dataset_delete' ds.pk %}" data-confirm="Delete “{{ ds.name }}”, its {{ ds.row_count }} rows and all its reports? This can't be undone.">{% csrf_token %}<button class="btn danger" title="Delete dataset"><span data-ic="trash" data-sz="16"></span></button></form>{% endif %}
+{% endblock %}
+{% block content %}
+{% if ds.status == 'failed' %}
+<div class="card empty"><div class="ill" style="background:var(--neg-soft);color:var(--neg)" data-ic="warn" data-sz="26"></div><h3>Import failed</h3><p>{{ ds.error }}</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'dataset_upload' %}">Try another file</a>{% endif %}</div>
+{% else %}
+<div class="grid">
+  <div class="card span-7">
+    <div class="card-head"><div><h3>Validation report</h3><div class="cap">What was checked, found and fixed during import</div></div>
+      <span class="pill {% if n_warn %}down{% else %}up{% endif %}">{% if n_warn %}{{ n_warn }} warning{{ n_warn|pluralize }}{% else %}No warnings{% endif %}</span></div>
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat"><div class="k">Rows received</div><div class="v">{{ ds.rows_received|intcomma }}</div></div>
+      <div class="stat"><div class="k">Rows loaded</div><div class="v">{{ ds.row_count|intcomma }}</div></div>
+      <div class="stat"><div class="k">Duplicates removed</div><div class="v">{{ ds.duplicates_removed|intcomma }}</div></div>
+      <div class="stat"><div class="k">Invalid rows skipped</div><div class="v">{{ ds.rows_dropped|intcomma }}</div></div>
+    </div>
+    {% for i in issues %}<div class="issue {{ i.level }}"><span class="dot" data-ic="{% if i.level == 'warning' %}warn{% elif i.level == 'ok' %}check{% else %}info{% endif %}" data-sz="14"></span><div>{{ i.message }}{% if i.column %}<div class="faint" style="font-size:12px">column: {{ i.column }}</div>{% endif %}</div><span class="faint">{{ i.code }}</span></div>{% endfor %}
+  </div>
+  <div class="card span-5">
+    <div class="card-head"><div><h3>Column mapping</h3><div class="cap">Detected automatically from the headers</div></div></div>
+    {% for k, v in mapping %}<div class="list-row"><span class="muted">{{ k }}</span><b>{{ v }}</b></div>{% endfor %}
+    {% if ds.validation.unmapped_columns %}<div class="help" style="margin-top:8px">Not used: {{ ds.validation.unmapped_columns|join:", " }}</div>{% endif %}
+    <div class="stat-grid" style="margin-top:12px">
+      <div class="stat"><div class="k">Date range</div><div class="v" style="font-size:14px">{{ ds.date_min|date:"d M Y" }} – {{ ds.date_max|date:"d M Y" }}</div></div>
+      <div class="stat"><div class="k">Customers</div><div class="v">{{ stats.customers|intcomma }}</div></div>
+      <div class="stat"><div class="k">Products</div><div class="v">{{ stats.products|intcomma }}</div></div>
+      <div class="stat"><div class="k">Currency</div><div class="v">{{ ds.currency }}</div></div>
+    </div>
+  </div>
+
+  <div class="card span-12" id="records">
+    <div class="card-head"><div><h3>Records</h3><div class="cap">{{ page.paginator.count|intcomma }} row{{ page.paginator.count|pluralize }}{% if q %} matching “{{ q }}”{% endif %}</div></div></div>
+    <form class="toolbar" method="get" action="#records">
+      <label class="search"><span data-ic="search" data-sz="15"></span><span class="sr">Search records</span><input type="search" name="q" value="{{ q }}" placeholder="Search order, customer, product, category, region…"></label>
+      <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
+      <select name="size" aria-label="Rows per page" style="width:auto" onchange="this.form.submit()"><option value="25"{% if size == 25 %} selected{% endif %}>25 / page</option><option value="50"{% if size == 50 %} selected{% endif %}>50 / page</option><option value="100"{% if size == 100 %} selected{% endif %}>100 / page</option></select>
+      <button class="btn">Search</button>{% if q %}<a class="btn" href="?#records">Clear</a>{% endif %}
+    </form>
+    {% if page.object_list %}
+    <div class="tbl-wrap" style="max-height:560px">
+    <table class="tbl">
+      <thead><tr>{% for c, label in columns %}<th class="{% if c in 'quantity discount sales profit' %}num{% endif %}"><a class="{% if sort == c %}on{% endif %}" href="?q={{ q|urlencode }}&size={{ size }}&sort={{ c }}&dir={% if sort == c and dir == 'asc' %}desc{% else %}asc{% endif %}#records">{{ label }}{% if sort == c %}<span data-ic="{% if dir == 'asc' %}up{% else %}down{% endif %}" data-sz="12"></span>{% endif %}</a></th>{% endfor %}</tr></thead>
+      <tbody>{% for r in page.object_list %}<tr><td>{{ r.order_id }}</td><td>{{ r.order_date|date:"Y-m-d" }}</td><td>{{ r.customer }}</td><td>{{ r.product }}</td><td>{{ r.category }}</td><td>{{ r.region }}</td><td class="num">{{ r.quantity|floatformat:"-2" }}</td><td class="num">{{ r.discount|floatformat:2 }}</td><td class="num">{{ ds.currency }}{{ r.sales|floatformat:2|intcomma }}</td><td class="num">{% if r.profit is not None %}{{ ds.currency }}{{ r.profit|floatformat:2|intcomma }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% include "analytics/_pager.html" with anchor="#records" %}
+    {% else %}<div class="empty"><h3>No records match “{{ q }}”</h3><a class="btn" href="?#records">Clear search</a></div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

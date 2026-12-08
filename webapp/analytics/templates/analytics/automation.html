@@ -1,0 +1,43 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}Automation{% endblock %}
+{% block heading %}Workflow automation{% endblock %}
+{% block subheading %}Scheduled reports, delivered by email, with a full activity log{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-8">
+    <div class="card-head"><div><h3>Scheduled reports</h3><div class="cap">Each run builds a report snapshot, writes insights and emails the PDF</div></div></div>
+    {% if schedules %}
+    <div class="tbl-wrap" style="max-height:none"><table class="tbl">
+      <thead><tr><th>Schedule</th><th>Frequency</th><th>Recipients</th><th>Next run</th><th class="num">Runs</th><th class="num">Actions</th></tr></thead>
+      <tbody>{% for s in schedules %}<tr>
+        <td><b>{{ s.name }}</b><div class="faint" style="font-size:12px">{{ s.dataset.name }} · {% if s.anchor == 'latest' %}latest data{% else %}calendar{% endif %}{% if s.use_ai %} · <span class="src ai" style="padding:0 6px">AI</span>{% endif %}</div></td>
+        <td style="white-space:nowrap"><span class="chip">{{ s.get_frequency_display }}</span></td>
+        <td class="wrap" style="max-width:220px;font-size:12.5px">{{ s.recipients|default:"— (report only)" }}</td>
+        <td style="white-space:nowrap">{% if s.is_active %}{{ s.next_run_at|date:"d M Y H:i" }}<div class="faint" style="font-size:12px">{{ s.next_run_at|naturaltime }}</div>{% else %}<span class="status processing">Paused</span>{% endif %}{% if s.last_run_at %}<div class="faint" style="font-size:12px">last: {{ s.last_run_at|naturaltime }}</div>{% endif %}</td>
+        <td class="num">{{ s.n_runs }}</td>
+        <td class="num" style="white-space:nowrap">{% if can_edit %}
+          <form class="inline" method="post" action="{% url 'schedule_action' s.pk 'run' %}" data-loading="Running “{{ s.name }}”…">{% csrf_token %}<button class="btn sm primary" title="Run now"><span data-ic="play" data-sz="13"></span>Run now</button></form>
+          <form class="inline" method="post" action="{% url 'schedule_action' s.pk 'toggle' %}">{% csrf_token %}<button class="btn sm" title="{% if s.is_active %}Pause{% else %}Resume{% endif %}" aria-label="{% if s.is_active %}Pause{% else %}Resume{% endif %}"><span data-ic="{% if s.is_active %}pause{% else %}play{% endif %}" data-sz="13"></span></button></form>
+          <form class="inline" method="post" action="{% url 'schedule_action' s.pk 'delete' %}" data-confirm="Delete the schedule “{{ s.name }}”? Reports it created are kept.">{% csrf_token %}<button class="btn sm danger" aria-label="Delete"><span data-ic="trash" data-sz="13"></span></button></form>
+        {% else %}<span class="faint">view only</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><div class="ill" data-ic="bolt" data-sz="24"></div><h3>No schedules yet</h3><p>Create one on the right to receive reports automatically.</p></div>{% endif %}
+    <div class="help" style="margin-top:14px"><b>How runs are triggered:</b> a cron job / Windows Task Scheduler entry runs <code>python webapp/manage.py run_scheduled_reports</code> (e.g. hourly) and executes every schedule that is due. “Run now” does the same on demand. Locally, emails are written to <code>webapp/sent_emails/</code>; set the <code>EMAIL_*</code> variables to send through SMTP.</div>
+  </div>
+  <div class="card span-4">
+    <div class="card-head"><div><h3>New schedule</h3><div class="cap">{% if can_edit %}Daily, weekly or monthly{% else %}Analysts and Admins can create schedules{% endif %}</div></div></div>
+    {% if can_edit %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+      {% for f in form %}<div class="field">{% if f.name == 'use_ai' %}<label style="display:flex;gap:8px;align-items:center;font-size:13px">{{ f }} {{ f.label }}</label>{% else %}<label class="lbl" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}{{ f.errors }}</div>{% endfor %}
+      <button class="btn primary" style="width:100%;justify-content:center"><span data-ic="bolt" data-sz="16"></span>Create schedule</button>
+    </form>{% endif %}
+  </div>
+  <div class="card span-12">
+    <div class="card-head"><div><h3>Activity log</h3><div class="cap">Uploads, reports, exports, schedule runs and admin changes</div></div></div>
+    {% if activity %}<div class="tbl-wrap" style="max-height:420px"><table class="tbl"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>{% for a in activity %}<tr><td style="white-space:nowrap">{{ a.created_at|date:"d M H:i" }}</td><td>{{ a.user|default:"system" }}</td><td><span class="chip">{{ a.action }}</span></td><td>{{ a.target|truncatechars:60 }}</td><td class="faint">{{ a.details|truncatechars:80 }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><p>No activity yet.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

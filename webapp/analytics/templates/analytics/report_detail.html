@@ -1,0 +1,61 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}{{ r.title }}{% endblock %}
+{% block heading %}{{ r.title }}{% endblock %}
+{% block subheading %}{{ r.get_period_display }} · {{ r.start|date:"d M Y" }}{% if r.end != r.start %} – {{ r.end|date:"d M Y" }}{% endif %}{% for k, v in r.filters.items %} · {{ v }}{% endfor %} · created {{ r.created_at|date:"d M Y H:i" }} by {{ r.created_by|default:"automation" }}{% endblock %}
+{% block actions %}
+<div class="dropdown no-print"><button class="btn primary" data-dropdown><span data-ic="download" data-sz="16"></span>Download<span data-ic="down" data-sz="14"></span></button>
+  <div class="menu"><a href="{% url 'report_download' r.pk 'pdf' %}"><span data-ic="file" data-sz="15"></span>PDF</a><a href="{% url 'report_download' r.pk 'xlsx' %}"><span data-ic="table" data-sz="15"></span>Excel (.xlsx)</a><a href="{% url 'report_download' r.pk 'csv' %}"><span data-ic="download" data-sz="15"></span>CSV</a></div></div>
+{% if can_edit %}<form class="inline no-print" method="post" action="{% url 'report_delete' r.pk %}" data-confirm="Delete this report?">{% csrf_token %}<button class="btn danger" title="Delete report" aria-label="Delete report"><span data-ic="trash" data-sz="16"></span></button></form>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+  <div class="card span-8" id="trendCard" style="--h:290px"><div class="card-head"><div><h3>Sales trend</h3><div class="cap">By {{ r.data.grain }}</div></div></div><div class="cc-body"></div></div>
+  <div class="card span-4 insight-box">
+    <div class="card-head"><div><h3>Insights</h3><div class="cap">{% if r.insights.source == 'ai' %}Written by {{ r.insights.model|default:"Claude" }} from this report's figures{% else %}Rule engine{% if r.insights.fallback_reason %} · {{ r.insights.fallback_reason }}{% endif %}{% endif %}</div></div><span class="src {{ r.insights.source }}">{% if r.insights.source == 'ai' %}AI{% else %}Rules{% endif %}</span></div>
+    <div class="summary">{{ r.insights.summary }}</div>
+    <b style="font-size:12.5px">Key findings</b>
+    <ul>{% for f in r.insights.findings %}<li>{{ f }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card span-12 insight-box">
+    <div class="card-head"><div><h3>Recommendations</h3><div class="cap">Prioritised next steps</div></div></div>
+    {% for x in r.insights.recommendations %}<div class="rec"><span class="p {{ x.priority }}">{{ x.priority }}</span><div><b>{{ x.title }}</b><div>{{ x.detail }}</div></div></div>{% endfor %}
+    {% if r.insights.risks %}<div class="help" style="margin-top:10px"><b>Risks &amp; caveats:</b> {{ r.insights.risks|join:" · " }}</div>{% endif %}
+  </div>
+  {% if r.data.categories %}<div class="card span-6" id="catCard" style="--h:280px"><div class="card-head"><div><h3>Sales by category</h3></div></div><div class="cc-body"></div></div>{% endif %}
+  {% if r.data.regions %}<div class="card span-6" id="regCard" style="--h:280px"><div class="card-head"><div><h3>Sales by region</h3></div></div><div class="cc-body"></div></div>{% endif %}
+  {% if r.data.products %}<div class="card span-6" id="prodCard" style="--h:300px"><div class="card-head"><div><h3>Top products</h3></div></div><div class="cc-body"></div></div>{% endif %}
+  {% if r.data.rfm %}<div class="card span-6" id="rfmCard" style="--h:300px"><div class="card-head"><div><h3>Customer segments (RFM)</h3><div class="cap">12 months to {{ r.end|date:"d M Y" }}</div></div></div><div class="cc-body"></div></div>{% endif %}
+  {% if r.data.forecast %}<div class="card span-12" id="fcCard" style="--h:280px"><div class="card-head"><div><h3>6-month forecast</h3><div class="cap">{% if r.data.forecast.seasonal %}Seasonal trend model{% else %}Linear trend model{% endif %}{% if r.data.forecast.mape is not None %} · backtest MAPE {{ r.data.forecast.mape|floatformat:1 }}%{% endif %}</div></div></div><div class="cc-body"></div></div>{% endif %}
+  {% if r.data.anomalies %}<div class="card span-12"><div class="card-head"><div><h3>Anomalies</h3><div class="cap">Robust z-score on {{ r.data.grain }}ly sales</div></div></div>
+    {% for a in r.data.anomalies %}<div class="list-row"><span><span class="pill {% if a.direction == 'above' %}up{% else %}down{% endif %}">{{ a.direction }}</span> {{ a.label }}</span><span>{{ r.dataset.currency }}{{ a.actual|floatformat:0|intcomma }} <span class="faint">vs ~{{ r.dataset.currency }}{{ a.expected|floatformat:0|intcomma }}</span></span></div>{% endfor %}</div>{% endif %}
+</div>
+{{ data_json|json_script:"repData" }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const d = JSON.parse(document.getElementById('repData').textContent), { fmt, ChartCard, $ } = CIQ;
+  fmt.sym = d.dataset.currency || '$';
+  const k = d.kpis, c = k.current, cp = k.change_prev, cy = k.change_yoy;
+  const items = [['Total sales', 'dollar', fmt.money(c.sales), cp.sales, cy.sales], d.has_profit && ['Total profit', 'trend', fmt.money(c.profit), cp.profit, cy.profit],
+    ['Orders', 'receipt', fmt.num(c.orders), cp.orders, cy.orders], ['Customers', 'users', fmt.num(c.customers), cp.customers, cy.customers],
+    ['Avg order value', 'cart', fmt.money(c.aov), cp.aov, cy.aov], d.has_profit && ['Profit margin', 'percent', fmt.pct(c.margin), k.margin_pts_prev, k.margin_pts_yoy, ' pts']].filter(Boolean);
+  $('#kpis').innerHTML = items.map(([l, i, v, a, b, u]) => `<div class="kpi"><div class="top"><span class="lab">${l}</span><span class="ico">${CIQ.ic(i, 16)}</span></div><div class="val">${v}</div><div class="chg">${fmt.pill(a, u || '%')}<span>vs prev</span>${fmt.pill(b, u || '%')}<span>vs last year</span></div></div>`).join('');
+  const mk = (id, spec) => { const el = document.getElementById(id); if (el) new ChartCard(el).render(spec); };
+  const tb = (rows, label) => ({ head: [label, 'Sales', 'Share', 'Orders'], rows: rows.map(r => [r.name, fmt.money(r.sales), fmt.pct(r.share), fmt.num(r.orders)]) });
+  mk('trendCard', { kind: 'line', ordered: true, labels: d.trend.map(r => r.label), datasets: [{ label: 'Sales', data: d.trend.map(r => r.sales) }].concat(d.has_profit ? [{ label: 'Profit', data: d.trend.map(r => r.profit), fill: false }] : []),
+    table: { head: ['Period', 'Sales', 'Profit', 'Orders'], rows: d.trend.map(r => [r.label, fmt.money(r.sales), fmt.money(r.profit), fmt.num(r.orders)]) } });
+  if (d.categories) mk('catCard', { kind: 'hbar', labels: d.categories.map(r => r.name), datasets: [{ label: 'Sales', data: d.categories.map(r => r.sales), colors: d.categories.map((r, i) => CIQ.K.s[i % 8]) }], table: tb(d.categories, 'Category') });
+  if (d.regions) mk('regCard', { kind: 'hbar', labels: d.regions.map(r => r.name), datasets: [{ label: 'Sales', data: d.regions.map(r => r.sales) }], table: tb(d.regions, 'Region') });
+  if (d.products) mk('prodCard', { kind: 'hbar', labels: d.products.map(r => r.name), datasets: [{ label: 'Sales', data: d.products.map(r => r.sales) }], table: tb(d.products, 'Product') });
+  if (d.rfm) { const s = d.rfm.segments, cols = [5, 0, 2, 3, 1, 7].map(i => CIQ.K.s[i]);
+    mk('rfmCard', { kind: 'hbar', money: false, ordered: true, labels: s.map(x => x.name), datasets: [{ label: 'Customers', data: s.map(x => x.customers), colors: cols }], pie: { labels: s.map(x => x.name), values: s.map(x => x.customers), colors: cols },
+      table: { head: ['Segment', 'Customers', 'Revenue share', 'Next step'], rows: s.map(x => [x.name, fmt.num(x.customers), fmt.pct(x.revenue_share), x.action]) } }); }
+  if (d.forecast) { const f = d.forecast.forecast, h = d.forecast.history.slice(-18), n = h.length, nul = x => Array(x).fill(null), last = h[n - 1].sales;
+    mk('fcCard', { kind: 'line', ordered: true, labels: h.map(r => r.label).concat(f.map(r => r.month)), datasets: [
+      { label: 'High', data: nul(n - 1).concat([last], f.map(r => r.high_95)), band: true, fill: '+1' }, { label: 'Low', data: nul(n - 1).concat([last], f.map(r => r.low_95)), band: true, fill: false },
+      { label: 'Actual', data: h.map(r => r.sales).concat(nul(f.length)), fill: false, color: CIQ.K.s[0] }, { label: 'Forecast', data: nul(n - 1).concat([last], f.map(r => r.forecast)), dashed: true, fill: false }],
+      pie: { labels: f.map(r => r.month), values: f.map(r => r.forecast) },
+      table: { head: ['Month', 'Forecast', 'Low (95%)', 'High (95%)'], rows: f.map(r => [r.month, fmt.money(r.forecast), fmt.money(r.low_95), fmt.money(r.high_95)]) } }); }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "analytics/base.html" %}
+{% block title %}New report{% endblock %}
+{% block heading %}New report{% endblock %}
+{% block subheading %}Snapshot of KPIs, trends, breakdowns, forecast and insights for a period{% endblock %}
+{% block content %}
+<div class="grid">
+<div class="card span-7">
+  {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post" id="repForm" data-loading="Building the report…" novalidate>{% csrf_token %}
+    <div class="field"><label class="lbl" for="id_dataset">Dataset</label>{{ form.dataset }}{{ form.dataset.errors }}<div class="help" id="dsRange"></div></div>
+    <div class="field"><label class="lbl">Report type</label>
+      <div class="seg" id="periodSeg" role="radiogroup">{% for v, l in form.fields.period.choices %}<button type="button" data-v="{{ v }}" aria-pressed="{% if form.period.value == v %}true{% else %}false{% endif %}">{{ l }}</button>{% endfor %}</div>
+      <input type="hidden" name="period" id="id_period" value="{{ form.period.value|default:'monthly' }}"></div>
+    <div class="field" id="refField"><label class="lbl" for="id_reference_date">Report on the <span id="refWord">month</span> containing</label>{{ form.reference_date }}<div class="help">{{ form.reference_date.help_text }}</div>{{ form.reference_date.errors }}</div>
+    <div class="grid" id="customFields" style="gap:10px">
+      <div class="field span-6"><label class="lbl" for="id_start">Start date</label>{{ form.start }}{{ form.start.errors }}</div>
+      <div class="field span-6"><label class="lbl" for="id_end">End date</label>{{ form.end }}{{ form.end.errors }}</div>
+    </div>
+    <div class="grid" style="gap:10px">
+      <div class="field span-6"><label class="lbl" for="id_category">Category filter</label><select name="category" id="id_category"><option value="">All categories</option>{% for o in options.category %}<option{% if form.category.value == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="field span-6"><label class="lbl" for="id_region">Region filter</label><select name="region" id="id_region"><option value="">All regions</option>{% for o in options.region %}<option{% if form.region.value == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="field"><label class="lbl" for="id_title">Title (optional)</label>{{ form.title }}<div class="help">Leave blank for an automatic title.</div></div>
+    <div class="field"><label style="display:flex;gap:8px;align-items:center;font-size:13px">{{ form.use_ai }} {{ form.use_ai.label }}</label><div class="help">Claude writes the summary and recommendations from the report's numbers. Without API credentials the rule engine is used.</div></div>
+    <button class="btn primary" type="submit"><span data-ic="report" data-sz="16"></span>Create report</button>
+    <a class="btn" href="{% url 'report_list' %}">Cancel</a>
+  </form>
+</div>
+<div class="card span-5">
+  <div class="card-head"><div><h3>What's in a report</h3></div></div>
+  <div class="list-row"><span>KPIs with change vs previous period and last year</span><span data-ic="check" data-sz="16"></span></div>
+  <div class="list-row"><span>Daily / weekly / monthly trend</span><span data-ic="check" data-sz="16"></span></div>
+  <div class="list-row"><span>Category, region and product breakdowns</span><span data-ic="check" data-sz="16"></span></div>
+  <div class="list-row"><span>Anomalies, 6-month forecast, RFM segments</span><span data-ic="check" data-sz="16"></span></div>
+  <div class="list-row"><span>Executive summary, findings, prioritised actions</span><span data-ic="check" data-sz="16"></span></div>
+  <div class="list-row"><span>Download as PDF, Excel (with charts) or CSV</span><span data-ic="check" data-sz="16"></span></div>
+</div>
+</div>
+{{ ranges|json_script:"dsRanges" }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ranges = JSON.parse(document.getElementById('dsRanges').textContent);
+  const ds = document.getElementById('id_dataset'), per = document.getElementById('id_period');
+  const words = {daily:'day', weekly:'week', monthly:'month', quarterly:'quarter'};
+  function sync() {
+    const v = per.value, r = ranges[ds.value];
+    document.querySelectorAll('#periodSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    document.getElementById('refField').hidden = v === 'custom';
+    document.getElementById('customFields').hidden = v !== 'custom';
+    document.getElementById('refWord').textContent = words[v] || 'period';
+    if (r) { document.getElementById('dsRange').textContent = `Orders from ${r[0]} to ${r[1]}.`;
+      ['id_reference_date','id_start','id_end'].forEach(id => { const el = document.getElementById(id); el.min = r[0]; el.max = r[1]; }); }
+  }
+  document.getElementById('periodSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { per.value = b.dataset.v; sync(); } });
+  ds.addEventListener('change', sync); sync();
+  document.getElementById('repForm').addEventListener('submit', e => {
+    if (per.value === 'custom') { const s = document.getElementById('id_start').value, en = document.getElementById('id_end').value;
+      if (!s || !en || s > en) { e.preventDefault(); e.stopImmediatePropagation(); CIQ.toast('error', !s || !en ? 'Choose a start and an end date.' : 'The start date must be on or before the end date.'); } }
+  }, true);
+});
+</script>
+{% endblock %}

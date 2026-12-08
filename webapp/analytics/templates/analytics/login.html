@@ -1,0 +1,33 @@
+{% extends "analytics/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth">
+  <section class="hero">
+    <div class="brand" style="padding:0"><div class="logo" data-ic="chart" data-sz="19"></div><div><b style="color:#fff">CommerceIQ</b><span style="color:rgba(255,255,255,.7)">Sales analytics platform</span></div></div>
+    <div>
+      <h2>Turn raw sales exports into decisions.</h2>
+      <p>Upload CSV or Excel files, get validated and cleaned data, interactive analytics, forecasts and AI-written insights, then share scheduled PDF and Excel reports.</p>
+      <ul>
+        <li><span data-ic="shield"></span>Role-based access: Admin, Analyst, Viewer</li>
+        <li><span data-ic="spark"></span>AI insights grounded in your own numbers</li>
+        <li><span data-ic="bolt"></span>Automated daily, weekly and monthly reports</li>
+      </ul>
+    </div>
+    <small style="color:rgba(255,255,255,.55)">Python · Django · SQL · Chart.js · Claude API</small>
+  </section>
+  <section class="formside">
+    <div class="panel">
+      <h1>Sign in</h1>
+      <p class="muted" style="margin-top:0">Use your CommerceIQ account.</p>
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      <form method="post" novalidate>{% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field"><label class="lbl" for="id_username">Username</label><input type="text" name="username" id="id_username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}"></div>
+        <div class="field"><label class="lbl" for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+        <button class="btn primary" style="width:100%;justify-content:center;height:40px">Sign in <span data-ic="arrow" data-sz="16"></span></button>
+      </form>
+      <div class="demo-box"><b>Demo accounts</b> (created by <code>manage.py setup_demo</code>): <code>admin</code>, <code>analyst</code> and <code>viewer</code>. Each role sees different actions.</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

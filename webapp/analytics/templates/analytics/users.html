@@ -1,0 +1,30 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}Users & roles{% endblock %}
+{% block heading %}Users &amp; roles{% endblock %}
+{% block subheading %}Role-based access control{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-8">
+    <div class="card-head"><div><h3>Team</h3><div class="cap">{{ people|length }} user{{ people|length|pluralize }}</div></div></div>
+    <div class="tbl-wrap" style="max-height:none"><table class="tbl">
+      <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last login</th><th class="num">Actions</th></tr></thead>
+      <tbody>{% for u, r in people %}<tr>
+        <td style="display:flex;gap:10px;align-items:center"><span class="avatar" style="width:30px;height:30px;font-size:12px">{{ u.username|slice:":2" }}</span><div><b>{{ u.username }}</b><div class="faint" style="font-size:12px">{{ u.email }}</div></div></td>
+        <td>{% if u == request.user %}<span class="role {{ r }}">{{ r }}</span> <span class="faint">(you)</span>{% else %}
+          <form method="post" action="{% url 'user_action' u.pk 'role' %}" class="inline">{% csrf_token %}<select name="role" onchange="this.form.submit()" aria-label="Role for {{ u.username }}" style="width:auto;height:30px">{% for x in roles %}<option{% if x == r %} selected{% endif %}>{{ x }}</option>{% endfor %}</select></form>{% endif %}</td>
+        <td>{% if u.is_active %}<span class="status ready">Active</span>{% else %}<span class="status failed">Deactivated</span>{% endif %}</td>
+        <td>{{ u.last_login|naturaltime|default:"never" }}</td>
+        <td class="num">{% if u != request.user %}<form method="post" action="{% url 'user_action' u.pk 'toggle' %}" class="inline" data-confirm="{% if u.is_active %}Deactivate{% else %}Activate{% endif %} {{ u.username }}?">{% csrf_token %}<button class="btn sm{% if u.is_active %} danger{% endif %}">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="card span-4">
+    <div class="card-head"><div><h3>Add a user</h3></div></div>
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate autocomplete="off">{% csrf_token %}
+      {% for f in form %}<div class="field"><label class="lbl" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
+      <button class="btn primary" style="width:100%;justify-content:center"><span data-ic="users" data-sz="16"></span>Create user</button>
+    </form>
+    <div class="help" style="margin-top:14px"><b>Viewer</b>: dashboards, explore, reports (read &amp; download).<br><b>Analyst</b>: + upload data, create reports, AI insights, schedules.<br><b>Admin</b>: + delete datasets, manage users, Django admin.</div>
+  </div>
+</div>
+{% endblock %}

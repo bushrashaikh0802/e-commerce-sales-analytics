@@ -1,0 +1,35 @@
+{% extends "analytics/base.html" %}
+{% block title %}Upload dataset{% endblock %}
+{% block heading %}Upload a dataset{% endblock %}
+{% block subheading %}CSV or Excel · validated, cleaned and loaded automatically{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-7">
+    <div class="card-head"><div><h3>File</h3><div class="cap">One row per order line. Up to 50 MB.</div></div></div>
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" data-loading="Validating, cleaning and loading your data…" novalidate>{% csrf_token %}
+      {% for f in form %}
+        {% if f.name == 'date_column' %}<details style="margin:6px 0 14px"><summary class="muted" style="cursor:pointer;font-size:13px">Column mapping (only if auto-detection fails)</summary><div style="margin-top:12px">{% endif %}
+        <div class="field">
+          <label class="lbl" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span style="color:var(--neg)">*</span>{% endif %}</label>
+          {% if f.name == 'file' %}<input type="file" name="file" id="id_file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+          {% else %}{{ f }}{% endif %}
+          {% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}
+          {{ f.errors }}
+        </div>
+        {% if f.name == 'sales_column' %}</div></details>{% endif %}
+      {% endfor %}
+      <button class="btn primary" type="submit"><span class="spinner spin" hidden></span><span data-ic="upload" data-sz="16"></span>Upload and validate</button>
+      <a class="btn" href="{% url 'dataset_list' %}">Cancel</a>
+    </form>
+  </div>
+  <div class="card span-5">
+    <div class="card-head"><div><h3>What happens automatically</h3></div></div>
+    <div class="issue info"><span class="dot" data-ic="search" data-sz="14"></span><div><b>Column detection</b><div class="muted">“Revenue”, “Total Amount” → Sales · “Purchase Date” → Order Date · “State”, “Country” → Region…</div></div><span></span></div>
+    <div class="issue info"><span class="dot" data-ic="shield" data-sz="14"></span><div><b>Validation &amp; error detection</b><div class="muted">Unreadable dates, non-numeric amounts, negative quantities, future dates, blanks and outliers are found and counted.</div></div><span></span></div>
+    <div class="issue info"><span class="dot" data-ic="check" data-sz="14"></span><div><b>Cleaning</b><div class="muted">Duplicates removed, currency symbols and thousands separators stripped, dd/mm vs mm/dd detected, % discounts normalised, blanks set to “Unknown”.</div></div><span></span></div>
+    <div class="issue info"><span class="dot" data-ic="db" data-sz="14"></span><div><b>Loaded into the database</b><div class="muted">Indexed for fast filtering by date, category, region and product.</div></div><span></span></div>
+    <div class="help" style="margin-top:10px">Required: an order date and a sales amount (or quantity + unit price). Everything else (profit or cost, category, product, customer, region, payment, discount…) unlocks more analysis.</div>
+  </div>
+</div>
+{% endblock %}

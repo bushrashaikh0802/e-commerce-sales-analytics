@@ -1,0 +1,8 @@
+{% extends "analytics/base.html" %}
+{% block title %}Explore · {{ ds.name }}{% endblock %}
+{% block heading %}Explore{% endblock %}
+{% block subheading %}{{ ds.name }} · the interactive client-side dashboard, fed from the database{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'dashboard_app' %}?data={% url 'dataset_download' ds.pk 'csv' %}&name={{ ds.name|urlencode }}" target="_blank" rel="noopener"><span data-ic="arrow" data-sz="16"></span>Open full screen</a>{% endblock %}
+{% block content %}
+<iframe class="frame" title="Interactive dashboard for {{ ds.name }}" src="{% url 'dashboard_app' %}?data={% url 'dataset_download' ds.pk 'csv' %}&name={{ ds.name|urlencode }}&embed=1"></iframe>
+{% endblock %}

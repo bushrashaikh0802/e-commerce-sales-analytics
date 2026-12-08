@@ -1,0 +1,11 @@
+{% extends "analytics/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card empty">
+  <div class="ill" data-ic="{% if code == 403 %}shield{% else %}search{% endif %}" data-sz="26"></div>
+  <h3>{{ code }} · {{ title }}</h3>
+  <p>{{ message }}</p>
+  <a class="btn primary" href="{% url 'overview' %}">Back to overview</a>
+</div>
+{% endblock %}

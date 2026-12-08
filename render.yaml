@@ -1,0 +1,33 @@
+# One-click deploy of the Django app on Render (https://render.com). Free plan works for a demo.
+# The demo database is SQLite and is rebuilt on every deploy (setup_demo loads the sample data).
+services:
+  - type: web
+    name: commerceiq
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      cd webapp &&
+      python manage.py collectstatic --noinput &&
+      python manage.py migrate --noinput &&
+      python manage.py setup_demo --password "$DEMO_PASSWORD"
+    startCommand: cd webapp && gunicorn commerceiq.wsgi --bind 0.0.0.0:$PORT --timeout 120
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: DJANGO_SECURE_SSL
+        value: "1"
+      - key: DEMO_PASSWORD
+        sync: false          # set in the Render dashboard
+      - key: CIQ_AI
+        value: auto
+      - key: ANTHROPIC_API_KEY
+        sync: false          # optional: enables Claude-written insights
+      - key: PYTHON_VERSION
+        value: "3.12.7"

@@ -1,0 +1,32 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}Reports{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block subheading %}Daily, weekly, monthly, quarterly and custom reports · PDF, Excel and CSV{% endblock %}
+{% block actions %}{% if can_edit %}<a class="btn primary" href="{% url 'report_new' %}"><span data-ic="report" data-sz="16"></span>New report</a>{% endif %}{% endblock %}
+{% block content %}
+<form class="toolbar" method="get" role="search">
+  <label class="search"><span data-ic="search" data-sz="15"></span><span class="sr">Search reports</span><input type="search" name="q" value="{{ q }}" placeholder="Search reports…"></label>
+  <div class="seg">{% url 'report_list' as base %}<a href="?q={{ q|urlencode }}" class="{% if not period %}on{% endif %}">All</a>{% for k, l in periods %}<a href="?q={{ q|urlencode }}&period={{ k }}" class="{% if period == k %}on{% endif %}">{{ l }}</a>{% endfor %}</div>
+</form>
+{% if page.object_list %}
+<div class="card" style="padding:6px 8px"><div class="tbl-wrap" style="max-height:none">
+<table class="tbl">
+  <thead><tr><th>Report</th><th>Period</th><th class="num">Sales</th><th class="num">vs prev</th><th>Insights</th><th>Created</th><th class="num">Download</th></tr></thead>
+  <tbody>{% for r in page.object_list %}<tr>
+    <td><a href="{% url 'report_detail' r.pk %}"><b>{{ r.title }}</b></a>{% if r.schedule %}<div class="faint" style="font-size:12px"><span data-ic="bolt" data-sz="11"></span> scheduled: {{ r.schedule.name }}</div>{% endif %}</td>
+    <td><span class="chip">{{ r.get_period_display }}</span><div class="faint" style="font-size:12px">{{ r.start|date:"d M Y" }}{% if r.end != r.start %} – {{ r.end|date:"d M Y" }}{% endif %}</div></td>
+    <td class="num">{{ r.dataset.currency }}{{ r.data.kpis.current.sales|floatformat:0|intcomma }}</td>
+    <td class="num">{% with c=r.data.kpis.change_prev.sales %}{% if c is not None %}<span class="pill {% if c >= 0 %}up{% else %}down{% endif %}">{{ c|floatformat:1 }}%</span>{% else %}—{% endif %}{% endwith %}</td>
+    <td><span class="src {{ r.insights.source }}">{% if r.insights.source == 'ai' %}AI{% else %}Rules{% endif %}</span></td>
+    <td>{{ r.created_at|naturaltime }}<div class="faint" style="font-size:12px">{{ r.created_by|default:"automation" }}</div></td>
+    <td class="num" style="white-space:nowrap"><a class="btn sm" href="{% url 'report_download' r.pk 'pdf' %}">PDF</a> <a class="btn sm" href="{% url 'report_download' r.pk 'xlsx' %}">Excel</a> <a class="btn sm" href="{% url 'report_download' r.pk 'csv' %}">CSV</a></td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% include "analytics/_pager.html" %}
+</div>
+{% else %}
+<div class="card empty"><div class="ill" data-ic="report" data-sz="26"></div><h3>{% if q or period %}No reports match these filters{% else %}No reports yet{% endif %}</h3>
+  <p>Create a report for any day, week, month, quarter or custom range, or schedule one on the Automation page.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'report_new' %}">Create a report</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

@@ -1,7 +1,17 @@
 # Raw data — large & regenerable via python/generate_dataset.py
 data/raw/*.csv
 
+# Local SQLite database — rebuilt by python/load_to_sql.py
+data/*.db
+
+# Django web app: local database, uploads, emails, collected static
+webapp/db.sqlite3
+webapp/media/
+webapp/sent_emails/
+webapp/staticfiles/
+
 # Python
+.pytest_cache/
 __pycache__/
 *.pyc
 .venv/
@@ -21,3 +31,6 @@ Thumbs.db
 .env
 .env.*
 *.pem
+
+.vercel
+!.env.example

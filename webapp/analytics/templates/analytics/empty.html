@@ -1,0 +1,12 @@
+{% extends "analytics/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card empty">
+  <div class="ill" data-ic="upload" data-sz="26"></div>
+  <h3>No data yet</h3>
+  <p>Upload a CSV or Excel export of your orders to start. Only an order date and a sales amount are required.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'dataset_upload' %}"><span data-ic="upload" data-sz="16"></span>Upload a dataset</a>
+  {% else %}<p class="faint">Ask an Analyst or Admin to upload a dataset.</p>{% endif %}
+</div>
+{% endblock %}

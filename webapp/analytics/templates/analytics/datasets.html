@@ -1,0 +1,39 @@
+{% extends "analytics/base.html" %}{% load humanize %}
+{% block title %}Datasets{% endblock %}
+{% block heading %}Datasets{% endblock %}
+{% block subheading %}Uploaded sales files, validated and stored in the database{% endblock %}
+{% block actions %}{% if can_edit %}<a class="btn primary" href="{% url 'dataset_upload' %}"><span data-ic="upload" data-sz="16"></span>Upload CSV / Excel</a>{% endif %}{% endblock %}
+{% block content %}
+<form class="toolbar" method="get" role="search">
+  <label class="search"><span data-ic="search" data-sz="15"></span><span class="sr">Search datasets</span><input type="search" name="q" value="{{ q }}" placeholder="Search by name or file…"></label>
+  {% if q %}<a class="btn" href="{% url 'dataset_list' %}">Clear</a>{% endif %}
+</form>
+{% if datasets %}
+<div class="card" style="padding:6px 8px">
+  <div class="tbl-wrap" style="max-height:none">
+  <table class="tbl">
+    <thead><tr><th>Dataset</th><th>Status</th><th class="num">Rows</th><th>Date range</th><th>Data quality</th><th>Uploaded</th><th></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+      <tr>
+        <td><a href="{% url 'dataset_detail' d.pk %}"><b>{{ d.name }}</b></a><div class="faint" style="font-size:12px">{{ d.original_filename }}</div></td>
+        <td><span class="status {{ d.status }}">{{ d.get_status_display }}</span></td>
+        <td class="num">{{ d.row_count|intcomma }}</td>
+        <td>{% if d.date_min %}{{ d.date_min|date:"d M Y" }} – {{ d.date_max|date:"d M Y" }}{% else %}—{% endif %}</td>
+        <td>{% if d.is_ready %}{% if d.rows_dropped or d.duplicates_removed %}<span class="pill flat">{{ d.duplicates_removed|intcomma }} dupes · {{ d.rows_dropped|intcomma }} dropped</span>{% else %}<span class="pill up">Clean</span>{% endif %}{% else %}<span class="faint" title="{{ d.error }}">{{ d.error|truncatechars:60 }}</span>{% endif %}</td>
+        <td>{{ d.created_at|naturaltime }}<div class="faint" style="font-size:12px">{{ d.uploaded_by|default:"—" }}</div></td>
+        <td class="num" style="white-space:nowrap">
+          {% if d.is_ready %}<a class="btn sm" href="{% url 'explore' d.pk %}"><span data-ic="compass" data-sz="14"></span>Explore</a>
+          <form class="inline" method="post" action="{% url 'dataset_activate' d.pk %}">{% csrf_token %}<button class="btn sm primary"{% if active_dataset.pk == d.pk %} disabled title="Already active"{% endif %}>Analyse</button></form>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% else %}
+<div class="card empty"><div class="ill" data-ic="db" data-sz="26"></div><h3>{% if q %}No datasets match “{{ q }}”{% else %}No datasets yet{% endif %}</h3>
+  <p>Upload a CSV or Excel export of your orders. Columns are detected automatically.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'dataset_upload' %}">Upload a dataset</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

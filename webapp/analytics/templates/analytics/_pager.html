@@ -1,0 +1,8 @@
+{% load humanize %}<nav class="pager" aria-label="Pagination">
+  <span>Showing {{ page.start_index|intcomma }}–{{ page.end_index|intcomma }} of {{ page.paginator.count|intcomma }}</span>
+  <span class="pages">
+    {% if page.has_previous %}<a class="btn sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}{{ anchor }}" aria-label="Previous page"><span data-ic="left" data-sz="14"></span></a>{% else %}<button class="btn sm" disabled aria-label="Previous page"><span data-ic="left" data-sz="14"></span></button>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}{{ anchor }}" aria-label="Next page"><span data-ic="right" data-sz="14"></span></a>{% else %}<button class="btn sm" disabled aria-label="Next page"><span data-ic="right" data-sz="14"></span></button>{% endif %}
+  </span>
+</nav>

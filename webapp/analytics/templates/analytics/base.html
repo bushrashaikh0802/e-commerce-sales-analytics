@@ -1,0 +1,67 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}CommerceIQ{% endblock %} · CommerceIQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'analytics/app.css' %}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23257de0'/%3E%3Cpath d='M9 22v-6M15 22V10M21 22v-9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('ciq-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{% static 'analytics/app.js' %}"></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}
+<div class="app">
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="brand"><div class="logo" data-ic="chart" data-sz="19"></div><div><b>CommerceIQ</b><span>Sales analytics platform</span></div></div>
+    {% with u=request.resolver_match.url_name %}
+    <div class="nav-label">Analytics</div>
+    <nav class="nav">
+      <a href="{% url 'overview' %}" class="{% if u == 'overview' %}active{% endif %}"><span data-ic="grid"></span>Overview</a>
+      {% if active_dataset %}<a href="{% url 'explore' active_dataset.pk %}" class="{% if u == 'explore' %}active{% endif %}"><span data-ic="compass"></span>Explore</a>{% endif %}
+      <a href="{% url 'report_list' %}" class="{% if u == 'report_list' or u == 'report_detail' or u == 'report_new' %}active{% endif %}"><span data-ic="report"></span>Reports</a>
+    </nav>
+    <div class="nav-label">Data &amp; automation</div>
+    <nav class="nav">
+      <a href="{% url 'dataset_list' %}" class="{% if u == 'dataset_list' or u == 'dataset_detail' or u == 'dataset_upload' %}active{% endif %}"><span data-ic="db"></span>Datasets<span class="badge-n">{{ nav_datasets|length }}</span></a>
+      <a href="{% url 'automation' %}" class="{% if u == 'automation' %}active{% endif %}"><span data-ic="bolt"></span>Automation</a>
+      {% if is_admin %}<a href="{% url 'users' %}" class="{% if u == 'users' %}active{% endif %}"><span data-ic="users"></span>Users &amp; roles</a>
+      <a href="{% url 'admin:index' %}"><span data-ic="admin"></span>Django admin</a>{% endif %}
+    </nav>
+    {% endwith %}
+    <div class="side-foot">
+      <div class="avatar">{{ request.user.username|slice:":2" }}</div>
+      <div class="who"><b>{{ request.user.get_full_name|default:request.user.username }}</b><span class="role {{ role }}">{{ role }}</span></div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn icon sm" title="Sign out" aria-label="Sign out"><span data-ic="logout" data-sz="16"></span></button></form>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn icon menu-btn" id="menuBtn" aria-label="Open navigation"><span data-ic="menu"></span></button>
+      <div class="grow"><h1>{% block heading %}{% endblock %}</h1><div class="sub">{% block subheading %}{% endblock %}</div></div>
+      {% block actions %}{% endblock %}
+      {% if nav_datasets %}
+      <div class="dropdown">
+        <button class="btn" data-dropdown aria-haspopup="menu" title="Switch dataset"><span data-ic="db" data-sz="16"></span><span class="ds-name" style="max-width:170px;overflow:hidden;text-overflow:ellipsis">{{ active_dataset.name }}</span><span data-ic="down" data-sz="14"></span></button>
+        <div class="menu" role="menu"><div class="hd">Active dataset</div>
+          {% for d in nav_datasets %}<form method="post" action="{% url 'dataset_activate' d.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button role="menuitem">{% if d.pk == active_dataset.pk %}<span data-ic="check" data-sz="15"></span>{% else %}<span style="width:15px"></span>{% endif %}{{ d.name }}</button></form>{% endfor %}
+          {% if can_edit %}<a href="{% url 'dataset_upload' %}"><span data-ic="upload" data-sz="15"></span>Upload a new dataset</a>{% endif %}
+        </div>
+      </div>{% endif %}
+      <button class="btn icon" id="themeBtn" aria-label="Toggle dark mode" title="Toggle theme"></button>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}
+<div class="toasts" id="toasts" aria-live="polite">
+  {% for m in messages %}<div class="toast {{ m.tags }}" role="{% if m.tags == 'error' %}alert{% else %}status{% endif %}"><span data-ic="{% if m.tags == 'success' %}check{% elif m.tags == 'error' %}warn{% else %}info{% endif %}" data-sz="17"></span><div>{{ m }}</div><button aria-label="Dismiss">×</button></div>{% endfor %}
+</div>
+<div class="overlay" id="overlay" role="status" aria-live="polite"><div class="box"><div class="spinner"></div><span id="overlayText">Working…</span></div></div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

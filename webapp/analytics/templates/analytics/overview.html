@@ -1,0 +1,92 @@
+{% extends "analytics/base.html" %}{% load static %}
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block subheading %}<span id="rangeText">{{ ds.name }}</span>{% endblock %}
+{% block actions %}
+<div class="dropdown no-print">
+  <button class="btn" data-dropdown aria-haspopup="menu"><span data-ic="download" data-sz="16"></span><span>Export</span><span data-ic="down" data-sz="14"></span></button>
+  <div class="menu" role="menu"><div class="hd">Current view</div>
+    <a id="exPdf" href="#" role="menuitem"><span data-ic="file" data-sz="15"></span>PDF report</a>
+    <a id="exXlsx" href="#" role="menuitem"><span data-ic="table" data-sz="15"></span>Excel workbook</a>
+    <a id="exCsv" href="#" role="menuitem"><span data-ic="download" data-sz="15"></span>CSV summary</a>
+  </div>
+</div>
+{% if can_edit %}<a class="btn primary no-print" id="saveReport" href="{% url 'report_new' %}"><span data-ic="report" data-sz="16"></span><span>Save as report</span></a>{% endif %}
+{% endblock %}
+{% block content %}
+<form class="filterbar no-print" id="filters" novalidate>
+  <div class="f"><label for="preset">Date range</label><select id="preset" name="preset">{% for k, l in presets %}<option value="{{ k }}"{% if k == 'ytd' %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f dates" id="customDates" hidden><label>From – to</label><div>
+    <input type="date" name="start" id="start" min="{{ ds.date_min|date:'Y-m-d' }}" max="{{ ds.date_max|date:'Y-m-d' }}" value="{{ ds.date_min|date:'Y-m-d' }}" aria-label="Start date">
+    <span class="faint">–</span>
+    <input type="date" name="end" id="end" min="{{ ds.date_min|date:'Y-m-d' }}" max="{{ ds.date_max|date:'Y-m-d' }}" value="{{ ds.date_max|date:'Y-m-d' }}" aria-label="End date"></div></div>
+  {% if options.category %}<div class="f"><label for="category">Category</label><select name="category" id="category"><option value="">All categories</option>{% for o in options.category %}<option>{{ o }}</option>{% endfor %}</select></div>{% endif %}
+  {% if options.region %}<div class="f"><label for="region">Region</label><select name="region" id="region"><option value="">All regions</option>{% for o in options.region %}<option>{{ o }}</option>{% endfor %}</select></div>{% endif %}
+  {% if options.payment_method %}<div class="f"><label for="payment_method">Payment</label><select name="payment_method" id="payment_method"><option value="">All methods</option>{% for o in options.payment_method %}<option>{{ o }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="f" style="max-width:150px"><label for="grain">Granularity</label><select name="grain" id="grain"><option value="">Auto</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></div>
+  <div class="acts"><button type="button" class="btn" id="resetBtn"><span data-ic="reset" data-sz="15"></span>Reset</button></div>
+  <div class="filter-msg" id="filterMsg" role="alert"></div>
+</form>
+
+<div class="kpis" id="kpis">{% for i in "123456" %}<div class="kpi"><div class="lab skel">Loading</div><div class="val skel">000,000</div><div class="chg skel">change</div></div>{% endfor %}</div>
+
+<div class="grid">
+  <div class="card span-8" id="trendCard" style="--h:300px">
+    <div class="card-head"><div><h3>Sales trend</h3><div class="cap" id="trendCap">—</div></div>
+      <div class="tools"><div class="seg sm" id="trendMetric"><button type="button" data-m="sales" aria-pressed="true">Sales</button>{% if ds.caps.profit %}<button type="button" data-m="profit" aria-pressed="false">Profit</button>{% endif %}<button type="button" data-m="orders" aria-pressed="false">Orders</button></div></div></div>
+    <div class="cc-body"></div>
+    <div class="help" id="anomNote"></div>
+  </div>
+  <div class="card span-4 insight-box" id="insCard">
+    <div class="card-head"><div><h3>AI insights</h3><div class="cap">Summary, findings and recommendations for this view</div></div><span class="src rules" id="insSrc" hidden></span></div>
+    <div id="insBody"><div class="empty" style="padding:18px 6px"><div class="ill" data-ic="spark" data-sz="24"></div>
+      <p style="margin:0 0 12px">Generate an executive summary written from the numbers on this page.</p>
+      {% if can_edit %}<button class="btn primary" id="insBtn"><span class="spinner spin" hidden></span><span data-ic="spark" data-sz="16"></span>Generate insights</button>
+      <div class="help">{% if ai_on %}Uses Claude when API credentials are configured; otherwise the built-in rule engine.{% else %}AI is switched off (CIQ_AI=off): the rule engine writes the insights.{% endif %}</div>
+      {% else %}<p class="faint">Analysts and Admins can generate insights. Saved reports include them.</p>{% endif %}</div></div>
+  </div>
+
+  <div class="card span-12" id="periodCard" style="--h:300px">
+    <div class="card-head"><div><h3>Period comparison</h3><div class="cap" id="periodCap">Sales with change vs the previous period and the same period last year</div></div>
+      <div class="tools"><div class="seg sm" id="periodGrain"><button type="button" data-g="month" aria-pressed="true">Monthly</button><button type="button" data-g="quarter" aria-pressed="false">Quarterly</button><button type="button" data-g="year" aria-pressed="false">Yearly</button></div></div></div>
+    <div class="cc-body"></div>
+  </div>
+
+  {% if ds.caps.category %}
+  <div class="card span-7" id="drillCard" style="--h:320px">
+    <div class="card-head"><div><h3>Drill-down: category → sub-category → product</h3><div class="cap">Click a bar, slice or row to drill in</div></div></div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="cc-body"></div>
+  </div>{% endif %}
+  {% if ds.caps.region %}
+  <div class="card {% if ds.caps.category %}span-5{% else %}span-12{% endif %}" id="regionCard" style="--h:320px">
+    <div class="card-head"><div><h3>Sales by region</h3><div class="cap">Click a region to filter the page</div></div></div>
+    <div class="cc-body"></div>
+  </div>{% endif %}
+</div>
+
+<div class="section-title"><span class="badge" data-ic="spark" data-sz="16"></span>Predictive &amp; customer analytics</div>
+<div class="grid">
+  <div class="card span-8" id="fcCard" style="--h:300px">
+    <div class="card-head"><div><h3>6-month sales forecast</h3><div class="cap" id="fcCap">Loading model…</div></div></div>
+    <div class="cc-body"></div>
+  </div>
+  <div class="card span-4" id="anomCard">
+    <div class="card-head"><div><h3>Anomaly detection</h3><div class="cap" id="anomCap">Unusual periods in the selected range</div></div></div>
+    <div id="anomList"><div class="skel" style="height:120px"></div></div>
+  </div>
+  {% if ds.caps.customer %}
+  <div class="card span-6" id="rfmCard" style="--h:280px">
+    <div class="card-head"><div><h3>Customer segments (RFM)</h3><div class="cap" id="rfmCap">Last 12 months to the end of the range</div></div></div>
+    <div class="cc-body"></div>
+  </div>{% endif %}
+  {% if ds.caps.product %}
+  <div class="card {% if ds.caps.customer %}span-6{% else %}span-12{% endif %}" id="paretoCard" style="--h:280px">
+    <div class="card-head"><div><h3>Pareto analysis (ABC)</h3><div class="cap" id="paretoCap">Revenue concentration by product</div></div></div>
+    <div class="cc-body"></div>
+  </div>{% endif %}
+</div>
+{{ ds.pk|json_script:"dsId" }}
+{{ ds.currency|json_script:"dsCur" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'analytics/overview.js' %}"></script>{% endblock %}
