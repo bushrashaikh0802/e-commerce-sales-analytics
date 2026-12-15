@@ -52,7 +52,7 @@ class Command(BaseCommand):
             return
         admin = User.objects.get(username="admin")
         ds = Dataset.objects.create(name="Sample e-commerce sales", original_filename=path.name, uploaded_by=admin,
-                                    description="49,960 cleaned orders, 2022–2024 (project sample data)")
+                                    description="49,960 cleaned orders from a fictional Indian online store, 2022–2024 (project sample data)")
         self.stdout.write("Loading sample dataset…")
         ingest(ds, path.name, path.read_bytes())
         self.stdout.write(self.style.SUCCESS(f"Dataset ready: {ds.row_count:,} rows, {ds.date_min} – {ds.date_max}"))

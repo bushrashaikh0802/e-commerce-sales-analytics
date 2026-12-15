@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CommerceIQ — Sales Performance Dashboard</title>
-<meta name="description" content="Interactive e-commerce sales analytics dashboard: 49,960 cleaned orders (2022–2024) with live cross-filtering, KPIs, insights and exportable data.">
+<meta name="description" content="Interactive e-commerce sales analytics dashboard: 49,960 cleaned orders from a sample Indian online store (2022–2024) with live cross-filtering, KPIs, insights and exportable data.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1027,6 +1027,9 @@ const P={
   percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   dollar:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  rupee:'<path d="M6 3h12M6 8h12M6 13h3M9 13c6.667 0 6.667-10 0-10M6 13l8.5 8"/>',
+  euro:'<path d="M4 10h12M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+  pound:'<path d="M18 7c0-5.333-8-5.333-8 0M10 7v14M6 21h12M6 13h10"/>',
   trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
   cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   receipt:'<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -1481,7 +1484,7 @@ function renderKPIs(idx,years,m){
   const a=yv(years[cy]),b=yv(years[py]),cmp=`vs ${py}`;
   const mAov=m.s.map((s,i)=>m.o[i]?s/m.o[i]:0),mMg=m.s.map((s,i)=>s?m.p[i]/s*100:0);
   const H=DATA.has,cards=[
-    {lab:'Total sales',ico:'dollar',val:short(sales),d:a&&b?deltaPill(a.s,b.s):'',sp:m.s},
+    {lab:'Total sales',ico:{'₹':'rupee','€':'euro','£':'pound'}[CUR]||'dollar',val:short(sales),d:a&&b?deltaPill(a.s,b.s):'',sp:m.s},
     H.profit&&{lab:'Total profit',ico:'trend',val:short(profit),d:a&&b?deltaPill(a.p,b.p):'',sp:m.p},
     {lab:H.order?'Orders':'Orders (rows)',ico:'receipt',val:nf.format(orders),d:a&&b?deltaPill(a.o,b.o):'',sp:m.o},
     H.cust&&{lab:'Customers',ico:'users',val:nf.format(custCount(custs)),d:a&&b?deltaPill(a.c,b.c):'',sp:m.c},
@@ -2262,12 +2265,19 @@ function applyAvailability(){
 /* ---------------- loading files ---------------- */
 let FILES=[],fileSeq=0;
 const companyName=n=>n.replace(/\.csv$/i,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase())||'Company';
+/* Fallback when amounts carry no symbol: a Country column that is mostly one known country. */
+const COUNTRY_CUR={india:'₹','united states':'$',usa:'$',us:'$','united kingdom':'£',uk:'£'};
+function currencyFromCountry(headers,rows){
+  const j=headers.findIndex(h=>/^\s*country(\s*name|\s*\/\s*region)?\s*$/i.test(String(h||'')));if(j<0)return null;
+  const c={};let n=0;for(let k=0;k<Math.min(rows.length,500);k++){const v=String(rows[k][j]??'').trim().toLowerCase();if(!v)continue;n++;c[v]=(c[v]||0)+1;}
+  const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return best&&best[1]>=n*0.8&&COUNTRY_CUR[best[0]]||null;
+}
 function detectCurrency(headers,rows,map){
-  const j=map.sales!=null?map.sales:map.price!=null?map.price:map.profit;if(j==null)return null;
+  const j=map.sales!=null?map.sales:map.price!=null?map.price:map.profit;if(j==null)return currencyFromCountry(headers,rows);
   const h=String(headers[j]||'');
   if(/inr|₹|rupee|\brs\b/i.test(h))return '₹';if(/usd|\$|dollar/i.test(h))return '$';if(/eur|€/i.test(h))return '€';if(/gbp|£/i.test(h))return '£';
   const c={};for(let k=0;k<Math.min(rows.length,500);k++){const v=String(rows[k][j]||'');const sy=/₹|\brs\.?|\binr\b/i.test(v)?'₹':v.includes('€')?'€':v.includes('£')?'£':v.includes('$')?'$':null;if(sy)c[sy]=(c[sy]||0)+1;}
-  const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:null;
+  const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:currencyFromCountry(headers,rows);
 }
 function prepareFile(name,res){
   const data=res.data.filter(r=>Array.isArray(r)&&r.some(v=>String(v??'').trim()!==''));

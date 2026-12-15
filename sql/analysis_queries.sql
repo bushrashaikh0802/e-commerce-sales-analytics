@@ -156,14 +156,14 @@ GROUP BY fy.cohort, a.year
 ORDER BY fy.cohort, a.year;
 
 -- name: discount_impact
--- Q9. Average order-line margin by discount band.
+-- Q9. Profit margin (total profit / total sales) by discount band.
 SELECT CASE WHEN discount = 0     THEN '0%'
             WHEN discount <= 0.10 THEN '1-10%'
             WHEN discount <= 0.20 THEN '11-20%'
             WHEN discount <= 0.30 THEN '21-30%'
             ELSE '31%+' END                                  AS discount_band,
        COUNT(*)                                              AS order_lines,
-       ROUND(AVG(100.0 * profit / sales), 2)                 AS avg_margin_pct,
+       ROUND(100.0 * SUM(profit) / SUM(sales), 2)             AS avg_margin_pct,
        ROUND(SUM(sales), 2)                                  AS sales
 FROM fact_sales
 WHERE sales <> 0

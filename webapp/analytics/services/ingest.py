@@ -117,6 +117,23 @@ def detect_currency(s: pd.Series) -> str | None:
     return None
 
 
+COUNTRY_CURRENCY = {"india": "₹", "united states": "$", "usa": "$", "us": "$",
+                    "united kingdom": "£", "uk": "£"}
+
+
+def currency_from_country(df: pd.DataFrame) -> str | None:
+    """Fallback when amounts carry no symbol: a Country column that is mostly (80%+) one known country."""
+    for c in df.columns:
+        if re.fullmatch(r"\s*country(\s*name|\s*/\s*region)?\s*", str(c), re.I):
+            v = df[c].dropna().astype(str).str.strip().str.lower().head(500)
+            v = v[v != ""]
+            if len(v):
+                top = v.value_counts()
+                if top.iloc[0] >= 0.8 * len(v):
+                    return COUNTRY_CURRENCY.get(top.index[0])
+    return None
+
+
 def parse_dates(s: pd.Series) -> pd.Series:
     """Parse mixed date formats; decide day-first vs month-first from the data itself."""
     t = s.fillna("").astype(str).str.strip()
@@ -246,7 +263,7 @@ def validate_and_clean(df: pd.DataFrame, overrides: dict | None = None):
         "column_map": mapping,
         "unmapped_columns": [c for c in df.columns if c not in mapping.values()],
         "capabilities": caps,
-        "currency": detect_currency(raw_sales) if raw_sales is not None else None,
+        "currency": (detect_currency(raw_sales) if raw_sales is not None else None) or currency_from_country(df),
         "missing_by_column": {c: int(v) for c, v in df.isna().sum().items() if v},
     }
     if not issues:

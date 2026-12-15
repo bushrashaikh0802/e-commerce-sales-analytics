@@ -11,7 +11,7 @@ report (``generate_report.py``), so the numbers in both always agree:
 * ``forecast``        seasonal-trend forecast with a 95% interval and a backtest
 * ``rfm``             RFM scoring (quintiles 1-5) and customer segments
 * ``pareto``          ABC classification of products (80 / 95 % cut-offs)
-* ``discount_bands``  average margin by discount band
+* ``discount_bands``  profit margin (total profit / total sales) by discount band
 
 Every function takes a cleaned DataFrame (see ``data_cleaning.py``) and returns
 plain pandas / Python objects, so it can be reused in notebooks, tests or APIs.
@@ -283,13 +283,18 @@ def pareto(df: pd.DataFrame, by: str = "Product Name") -> pd.DataFrame:
 # Discounts
 # --------------------------------------------------------------------------- #
 def discount_bands(df: pd.DataFrame) -> pd.DataFrame:
-    """Average per-order margin by discount band (discount stored as 0-1)."""
+    """Profit margin by discount band (discount stored as 0-1).
+
+    ``avg_margin_pct`` is total profit / total sales x 100 for the band, so a
+    Rs 50,000 order counts for more than a Rs 500 one (same as the dashboard).
+    """
     d = df[df["Sales"] != 0].copy()
     pct = (d["Discount"] * 100 if d["Discount"].max() <= 1 else d["Discount"]).round()
     bins = [-1, 0, 10, 20, 30, 1000]
     labels = ["0%", "1-10%", "11-20%", "21-30%", "31%+"]
     d["band"] = pd.cut(pct, bins=bins, labels=labels)
-    d["margin"] = d["Profit"] / d["Sales"] * 100
-    return d.groupby("band", observed=False).agg(orders=("margin", "size"),
-                                                 avg_margin_pct=("margin", "mean"),
-                                                 sales=("Sales", "sum"))
+    g = d.groupby("band", observed=False).agg(orders=("Sales", "size"),
+                                              profit=("Profit", "sum"),
+                                              sales=("Sales", "sum"))
+    g["avg_margin_pct"] = (g["profit"] / g["sales"].where(g["sales"] != 0) * 100)
+    return g[["orders", "avg_margin_pct", "sales"]]

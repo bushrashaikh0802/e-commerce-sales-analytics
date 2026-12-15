@@ -2,7 +2,12 @@
 generate_dataset.py
 -------------------
 Generates a realistic, intentionally "dirty" e-commerce sales dataset for the
-Ecommerce-Sales-Analytics project.
+Ecommerce-Sales-Analytics project: a fictional Indian online store selling in
+rupees (INR), January 2022 to December 2024.
+
+The data is synthetic. Every person, order and number is generated here; the
+patterns are modelled on how Indian e-commerce behaves, not copied from any
+real company.
 
 Why this exists
 ===============
@@ -14,16 +19,33 @@ downstream cleaning pipeline (data_cleaning.py) has meaningful work to do.
 
 Key design choices
 ==================
+* One market: India. States and cities are real, weighted toward the larger
+  online-shopping markets (Maharashtra, Karnataka, Delhi ...). Prices are INR
+  and end in 9 (Rs 1,499), payment methods follow Indian habits (UPI first,
+  then Cash on Delivery; EMI only on orders of Rs 10,000+; no COD above
+  Rs 50,000).
 * Customers are a fixed population (5,000). Each Customer ID maps to a single,
-  consistent name / gender / age / location. Orders then sample from that pool,
-  which produces natural repeat-customer behaviour for CLV / retention analysis.
-* Products are a fixed catalogue (~120 SKUs), each with a stable category,
-  sub-category, brand and base unit price. This keeps category analysis coherent.
+  consistent name / gender / age / location. First names are drawn from a
+  male or female list that matches the customer's gender, and surnames from
+  the customer's region, so names are coherent ("Priya Kulkarni, Female, Pune").
+* Products are a fixed catalogue of brands sold in India, each SKU with a
+  stable category, sub-category, brand, base price and cost ratio. Cost ratios
+  differ by category (electronics thin margins, fashion and beauty wide).
+* Who buys what: each order's customer gender is drawn from a per-sub-category
+  share (e.g. Makeup ~85% female, Men's Wear ~20% female).
+* Seasonality is built from a daily demand curve:
+    - ~11% more orders per year (plus ~4% price inflation), weekends busier;
+    - the festive season: an October "mega sale" week and the two weeks before
+      Diwali (24 Oct 2022, 12 Nov 2023, 1 Nov 2024), with a lull after it;
+    - Republic Day (January) and Independence Day (August) sales;
+    - the June-July end-of-season fashion sale, back-to-school books in June,
+      New Year fitness in January, a wedding-season lift in Nov-Dec.
+  Discounts rise during these sale periods, and deliveries slow down at peak.
 * Financials are internally consistent:
       Sales  = Quantity * Unit Price * (1 - Discount)
       Profit = Sales - Cost
-  so anyone auditing the numbers in Power BI/SQL will find them reconcilable.
-* Seasonality is baked into order dates (Nov–Dec peak) so trend charts look real.
+* Delivery time depends on the shipping mode (Same Day 0-1 days, Express 1-3,
+  Standard 3-7, Economy 5-10). Same Day is only offered in metro cities.
 * Dirtiness is injected LAST, on top of clean data, so we know exactly what the
   cleaning script is expected to recover.
 
@@ -57,78 +79,143 @@ os.makedirs(RAW_DIR, exist_ok=True)
 # --------------------------------------------------------------------------- #
 # 1. Reference pools (names, geography, catalogue)
 # --------------------------------------------------------------------------- #
-FIRST_NAMES = [
-    "James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael",
-    "Linda", "David", "Elizabeth", "William", "Barbara", "Richard", "Susan",
-    "Joseph", "Jessica", "Thomas", "Sarah", "Charles", "Karen", "Daniel",
-    "Nancy", "Matthew", "Lisa", "Anthony", "Betty", "Mark", "Sandra",
-    "Donald", "Ashley", "Steven", "Kimberly", "Andrew", "Emily", "Joshua",
-    "Donna", "Kevin", "Michelle", "Brian", "Carol", "Priya", "Arjun",
-    "Aisha", "Wei", "Sofia", "Diego", "Yuki", "Omar", "Chloe", "Liam",
+MALE_FIRST = [
+    "Aarav", "Aditya", "Akash", "Amit", "Anil", "Ankit", "Arjun", "Arun",
+    "Abhishek", "Ajay", "Deepak", "Dhruv", "Gaurav", "Harsh", "Ishaan",
+    "Karan", "Kartik", "Kunal", "Manish", "Mohit", "Naveen", "Nikhil",
+    "Pranav", "Pradeep", "Rahul", "Rajesh", "Ramesh", "Ravi", "Rohan",
+    "Sachin", "Sanjay", "Shreyas", "Siddharth", "Suresh", "Tarun", "Varun",
+    "Venkatesh", "Vijay", "Vikram", "Vivaan", "Yash",
 ]
-LAST_NAMES = [
-    "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller",
-    "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez",
-    "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin",
-    "Lee", "Perez", "Thompson", "White", "Harris", "Sanchez", "Clark",
-    "Patel", "Nguyen", "Kim", "Chen", "Singh", "Kumar", "Ali", "Khan",
-    "Adams", "Baker", "Nelson", "Carter", "Mitchell",
+FEMALE_FIRST = [
+    "Aditi", "Aishwarya", "Ananya", "Anita", "Anjali", "Bhavna", "Deepika",
+    "Divya", "Diya", "Gayatri", "Harini", "Isha", "Ishita", "Kavita", "Kavya",
+    "Keerthi", "Lakshmi", "Madhuri", "Meera", "Megha", "Nandini", "Neha",
+    "Nisha", "Pallavi", "Payal", "Pooja", "Priya", "Radhika", "Rekha", "Ritu",
+    "Riya", "Sakshi", "Shreya", "Shweta", "Simran", "Sneha", "Sunita",
+    "Sushma", "Swati", "Tanvi", "Trisha",
 ]
+SURNAMES = {
+    "North": ["Sharma", "Verma", "Gupta", "Singh", "Yadav", "Agarwal",
+              "Mishra", "Chauhan", "Malhotra", "Kapoor", "Saxena", "Tiwari",
+              "Gill", "Sandhu"],
+    "West": ["Patil", "Deshmukh", "Joshi", "Kulkarni", "Shah", "Patel",
+             "Mehta", "Desai", "Pawar", "Jadhav", "Shinde"],
+    "South": ["Reddy", "Rao", "Iyer", "Nair", "Menon", "Pillai", "Krishnan",
+              "Naidu", "Gowda", "Shetty", "Subramanian", "Raju"],
+    "East": ["Banerjee", "Chatterjee", "Mukherjee", "Das", "Ghosh", "Bose",
+             "Sen", "Dutta", "Roy", "Sinha", "Jha", "Kumar"],
+}
+# Smaller communities that live everywhere: their first names and surnames
+# travel together so a name is always coherent.
+COMMUNITIES = {
+    "Muslim": (0.11,
+               ["Aamir", "Adil", "Arif", "Faisal", "Imran", "Irfan", "Javed",
+                "Rehan", "Salman", "Sameer", "Zaid", "Owais"],
+               ["Aisha", "Alina", "Ayesha", "Farah", "Fatima", "Heena",
+                "Mehreen", "Nazia", "Sana", "Shabana", "Zara"],
+               ["Khan", "Ansari", "Shaikh", "Qureshi", "Siddiqui", "Syed",
+                "Pathan", "Mirza"]),
+    "Christian": (0.03,
+                  ["Joseph", "Thomas", "George", "Anthony", "Francis",
+                   "Jacob", "Sebastian"],
+                  ["Mary", "Teresa", "Grace", "Rachel", "Sharon", "Angela"],
+                  ["D'Souza", "Fernandes", "Pereira", "Mathew", "Varghese",
+                   "Thomas", "George"]),
+}
 
-# US-centric geography (state -> representative cities). Keeps the map visual
-# meaningful in Power BI without needing a full gazetteer.
+# State -> (share of customers, region, [(city, weight within state)]).
 GEO = {
-    "California": ["Los Angeles", "San Francisco", "San Diego", "Sacramento"],
-    "Texas": ["Houston", "Dallas", "Austin", "San Antonio"],
-    "New York": ["New York City", "Buffalo", "Rochester", "Albany"],
-    "Florida": ["Miami", "Orlando", "Tampa", "Jacksonville"],
-    "Illinois": ["Chicago", "Springfield", "Naperville", "Peoria"],
-    "Washington": ["Seattle", "Spokane", "Tacoma", "Bellevue"],
-    "Georgia": ["Atlanta", "Savannah", "Augusta", "Columbus"],
-    "Arizona": ["Phoenix", "Tucson", "Mesa", "Scottsdale"],
-    "Massachusetts": ["Boston", "Cambridge", "Worcester", "Springfield"],
-    "Pennsylvania": ["Philadelphia", "Pittsburgh", "Allentown", "Erie"],
-    "Ohio": ["Columbus", "Cleveland", "Cincinnati", "Toledo"],
-    "Colorado": ["Denver", "Colorado Springs", "Aurora", "Boulder"],
+    "Maharashtra": (0.16, "West", [("Mumbai", .45), ("Pune", .30), ("Nagpur", .10), ("Thane", .10), ("Nashik", .05)]),
+    "Karnataka": (0.12, "South", [("Bengaluru", .75), ("Mysuru", .11), ("Mangaluru", .08), ("Hubballi", .06)]),
+    "Delhi": (0.11, "North", [("New Delhi", 1.0)]),
+    "Uttar Pradesh": (0.09, "North", [("Noida", .30), ("Lucknow", .25), ("Ghaziabad", .20), ("Kanpur", .15), ("Varanasi", .10)]),
+    "Tamil Nadu": (0.09, "South", [("Chennai", .60), ("Coimbatore", .20), ("Madurai", .12), ("Tiruchirappalli", .08)]),
+    "Telangana": (0.08, "South", [("Hyderabad", .85), ("Warangal", .07), ("Karimnagar", .04), ("Nizamabad", .04)]),
+    "West Bengal": (0.06, "East", [("Kolkata", .70), ("Howrah", .12), ("Siliguri", .10), ("Durgapur", .08)]),
+    "Gujarat": (0.06, "West", [("Ahmedabad", .45), ("Surat", .30), ("Vadodara", .15), ("Rajkot", .10)]),
+    "Haryana": (0.05, "North", [("Gurugram", .65), ("Faridabad", .20), ("Panipat", .08), ("Ambala", .07)]),
+    "Rajasthan": (0.04, "North", [("Jaipur", .55), ("Jodhpur", .18), ("Udaipur", .15), ("Kota", .12)]),
+    "Kerala": (0.04, "South", [("Kochi", .40), ("Thiruvananthapuram", .30), ("Kozhikode", .17), ("Thrissur", .13)]),
+    "Madhya Pradesh": (0.03, "North", [("Indore", .45), ("Bhopal", .35), ("Gwalior", .10), ("Jabalpur", .10)]),
+    "Punjab": (0.03, "North", [("Ludhiana", .35), ("Mohali", .25), ("Amritsar", .25), ("Jalandhar", .15)]),
+    "Andhra Pradesh": (0.02, "South", [("Visakhapatnam", .45), ("Vijayawada", .30), ("Guntur", .15), ("Tirupati", .10)]),
+    "Bihar": (0.02, "East", [("Patna", .65), ("Gaya", .15), ("Muzaffarpur", .12), ("Bhagalpur", .08)]),
 }
 STATES = list(GEO.keys())
+# Cities with same-day delivery.
+METROS = {"Mumbai", "Pune", "Bengaluru", "New Delhi", "Noida", "Gurugram",
+          "Chennai", "Hyderabad", "Kolkata", "Ahmedabad"}
 
-# Product catalogue: (Category, Sub-Category, [brands], base_price_range)
+# Catalogue: Category -> (share of orders, (cost-ratio range),
+#   {Sub-Category: (share of female buyers, [(brand, min price, max price)])}).
+# Prices are list prices in rupees.
 CATALOGUE_SPEC = {
-    "Electronics": {
-        "Smartphones": (["Apple", "Samsung", "OnePlus", "Google"], (300, 1200)),
-        "Laptops": (["Dell", "HP", "Lenovo", "Apple"], (500, 2200)),
-        "Headphones": (["Sony", "Bose", "JBL", "Apple"], (40, 400)),
-        "Cameras": (["Canon", "Nikon", "Sony"], (250, 1800)),
-    },
-    "Home & Kitchen": {
-        "Cookware": (["Prestige", "Tefal", "Hawkins"], (20, 200)),
-        "Appliances": (["Philips", "Bosch", "LG"], (60, 900)),
-        "Furniture": (["IKEA", "Ashley", "Wayfair"], (80, 1200)),
-    },
-    "Fashion": {
-        "Men's Wear": (["Levis", "Zara", "H&M", "Nike"], (20, 180)),
-        "Women's Wear": (["Zara", "H&M", "Forever21", "Nike"], (20, 200)),
-        "Footwear": (["Nike", "Adidas", "Puma", "Bata"], (30, 250)),
-        "Watches": (["Fossil", "Titan", "Casio"], (50, 600)),
-    },
-    "Beauty": {
-        "Skincare": (["Nivea", "Neutrogena", "Olay"], (10, 120)),
-        "Makeup": (["Maybelline", "L'Oreal", "MAC"], (12, 150)),
-    },
-    "Sports": {
-        "Fitness": (["Nike", "Adidas", "Reebok"], (15, 300)),
-        "Outdoor": (["Decathlon", "Columbia", "TheNorthFace"], (25, 500)),
-    },
-    "Books": {
-        "Fiction": (["Penguin", "HarperCollins"], (8, 35)),
-        "Non-Fiction": (["Penguin", "OReilly", "Wiley"], (12, 60)),
-    },
+    "Fashion": (0.33, (0.42, 0.58), {
+        "Men's Wear": (0.20, [("Allen Solly", 900, 3000), ("Peter England", 800, 2800), ("Levi's", 1500, 4500), ("Roadster", 500, 1800)]),
+        "Women's Wear": (0.85, [("Biba", 1200, 4500), ("W", 1000, 3500), ("FabIndia", 1200, 5000), ("Libas", 800, 3000)]),
+        "Footwear": (0.35, [("Bata", 800, 3000), ("Nike", 3000, 12000), ("Puma", 2000, 8000), ("Campus", 800, 2500)]),
+        "Watches": (0.30, [("Titan", 2500, 15000), ("Fastrack", 1200, 4500), ("Casio", 2000, 10000), ("Fossil", 7000, 20000)]),
+    }),
+    "Electronics": (0.19, (0.80, 0.90), {
+        "Smartphones": (0.30, [("Samsung", 12000, 80000), ("Xiaomi", 8000, 30000), ("OnePlus", 20000, 60000), ("Apple", 60000, 140000), ("Realme", 8000, 25000)]),
+        "Laptops": (0.30, [("HP", 35000, 90000), ("Dell", 38000, 110000), ("Lenovo", 32000, 95000), ("ASUS", 35000, 100000), ("Apple", 90000, 200000)]),
+        "Headphones": (0.30, [("boAt", 900, 4000), ("Sony", 2500, 30000), ("JBL", 1500, 15000), ("Noise", 1000, 5000)]),
+        "Smartwatches": (0.35, [("Noise", 1500, 6000), ("boAt", 1500, 5000), ("Fire-Boltt", 1200, 4000), ("Apple", 30000, 90000)]),
+    }),
+    "Home & Kitchen": (0.15, (0.58, 0.72), {
+        "Cookware": (0.50, [("Prestige", 800, 5000), ("Hawkins", 900, 4500), ("Pigeon", 500, 3000), ("Milton", 400, 2500)]),
+        "Appliances": (0.35, [("Philips", 1500, 12000), ("Bajaj", 1200, 9000), ("Havells", 1500, 10000), ("LG", 15000, 60000)]),
+        "Furniture": (0.40, [("Pepperfry", 4000, 45000), ("Urban Ladder", 6000, 60000), ("Godrej Interio", 5000, 55000), ("IKEA", 1500, 30000)]),
+    }),
+    "Beauty": (0.15, (0.42, 0.58), {
+        "Skincare": (0.65, [("Mamaearth", 300, 900), ("Himalaya", 150, 600), ("Nivea", 200, 800), ("Minimalist", 400, 900)]),
+        "Makeup": (0.88, [("Lakme", 250, 1200), ("Maybelline", 300, 1100), ("Sugar", 400, 1500), ("Nykaa Cosmetics", 250, 1000)]),
+    }),
+    "Books": (0.10, (0.62, 0.75), {
+        "Fiction": (0.45, [("Penguin", 250, 600), ("HarperCollins", 250, 650), ("Rupa", 150, 400)]),
+        "Non-Fiction": (0.35, [("Penguin", 300, 900), ("Wiley", 500, 1500), ("Arihant", 250, 700)]),
+    }),
+    "Sports": (0.08, (0.55, 0.68), {
+        "Fitness": (0.35, [("Decathlon", 500, 8000), ("Boldfit", 400, 3000), ("Cosco", 600, 4000), ("Nivia", 500, 3500)]),
+        "Outdoor": (0.30, [("Decathlon", 800, 9000), ("Wildcraft", 1200, 6000), ("Nivia", 500, 2500)]),
+    }),
+}
+CATEGORIES = list(CATALOGUE_SPEC.keys())
+# Relative demand of each sub-category within its category (accessories sell
+# more units than laptops or furniture).
+SUB_POP = {
+    "Women's Wear": 1.3, "Men's Wear": 1.1, "Footwear": 1.0, "Watches": 0.45,
+    "Smartphones": 1.0, "Headphones": 1.4, "Smartwatches": 1.2, "Laptops": 0.25,
+    "Cookware": 1.3, "Appliances": 1.0, "Furniture": 0.35,
+    "Skincare": 1.1, "Makeup": 1.0, "Fiction": 1.0, "Non-Fiction": 1.0,
+    "Fitness": 1.2, "Outdoor": 0.8,
 }
 
-PAYMENT_METHODS = ["Credit Card", "Debit Card", "PayPal", "UPI",
-                   "Net Banking", "Cash on Delivery", "Gift Card"]
-SHIPPING_MODES = ["Standard", "Express", "Same Day", "Second Class"]
+# Items per order, P(1..5), by category: electronics almost always 1.
+QTY_P = {
+    "Fashion": [.62, .24, .09, .03, .02], "Electronics": [.93, .06, .01, 0, 0],
+    "Home & Kitchen": [.78, .16, .04, .01, .01], "Beauty": [.50, .27, .13, .06, .04],
+    "Books": [.60, .24, .10, .04, .02], "Sports": [.75, .17, .05, .02, .01],
+}
+# Everyday discount: (beta a, beta b, scale, share of orders at full price).
+DISC = {
+    "Fashion": (2.0, 6, 0.60, 0.20), "Electronics": (1.2, 10, 0.40, 0.40),
+    "Home & Kitchen": (1.5, 8, 0.50, 0.30), "Beauty": (1.5, 8, 0.50, 0.30),
+    "Books": (1.3, 8, 0.40, 0.35), "Sports": (1.5, 7, 0.50, 0.30),
+}
+MAX_DISC = {"Electronics": 0.30}
+
+PAYMENT_METHODS = ["UPI", "Cash on Delivery", "Credit Card", "Debit Card",
+                   "Wallet", "Net Banking", "EMI"]
+PAYMENT_P = [.42, .18, .13, .11, .06, .05, .05]
+SHIPPING_MODES = ["Standard", "Express", "Same Day", "Economy"]
+SHIPPING_P = [.52, .30, .08, .10]
+
+# Diwali and the big October "mega sale" week (approximate real dates).
+DIWALI = {2022: "2022-10-24", 2023: "2023-11-12", 2024: "2024-11-01"}
+MEGA_SALE = {2022: ("2022-09-23", "2022-09-30"), 2023: ("2023-10-08", "2023-10-15"),
+             2024: ("2024-09-27", "2024-10-06")}
 
 
 # --------------------------------------------------------------------------- #
@@ -136,21 +223,34 @@ SHIPPING_MODES = ["Standard", "Express", "Same Day", "Second Class"]
 # --------------------------------------------------------------------------- #
 def build_customers(n):
     cust_ids = [f"CUST-{i:05d}" for i in range(1, n + 1)]
-    first = RNG.choice(FIRST_NAMES, n)
-    last = RNG.choice(LAST_NAMES, n)
-    names = [f"{f} {l}" for f, l in zip(first, last)]
-    genders = RNG.choice(["Male", "Female"], n, p=[0.52, 0.48])
-    # Age skewed toward 25-45 shoppers, clipped to a sensible range.
-    ages = np.clip(RNG.normal(37, 12, n).round().astype(int), 18, 75)
-    states = RNG.choice(STATES, n)
-    cities = [RNG.choice(GEO[s]) for s in states]
-    country = ["United States"] * n
+    genders = RNG.choice(["Male", "Female"], n, p=[0.58, 0.42])
+    # Online shoppers in India skew young: centred near 31, 18-70.
+    ages = np.clip(RNG.normal(31, 9, n).round().astype(int), 18, 70)
+    share = np.array([GEO[s][0] for s in STATES])
+    states = RNG.choice(STATES, n, p=share / share.sum())
+
+    comm_names = list(COMMUNITIES)
+    comm_p = [COMMUNITIES[c][0] for c in comm_names]
+    comm = RNG.choice(comm_names + ["General"], n, p=comm_p + [1 - sum(comm_p)])
+
+    names, cities = [], []
+    for g, s, c in zip(genders, states, comm):
+        _, region, city_w = GEO[s]
+        if c == "General":
+            first = MALE_FIRST if g == "Male" else FEMALE_FIRST
+            last = SURNAMES[region]
+        else:
+            _, m, f, last = COMMUNITIES[c]
+            first = m if g == "Male" else f
+        names.append(f"{RNG.choice(first)} {RNG.choice(last)}")
+        cs, cw = zip(*city_w)
+        cities.append(RNG.choice(cs, p=np.array(cw) / sum(cw)))
     return pd.DataFrame({
         "Customer ID": cust_ids,
         "Customer Name": names,
         "Gender": genders,
         "Age": ages,
-        "Country": country,
+        "Country": ["India"] * n,
         "State": states,
         "City": cities,
     })
@@ -162,84 +262,172 @@ def build_customers(n):
 def build_products():
     rows = []
     pid = 1
-    for category, subs in CATALOGUE_SPEC.items():
-        for sub, (brands, (lo, hi)) in subs.items():
-            for brand in brands:
-                base_price = round(float(RNG.uniform(lo, hi)), 2)
+    for category, (_, (clo, chi), subs) in CATALOGUE_SPEC.items():
+        for sub, (fem, brands) in subs.items():
+            mid = np.median([(lo + hi) / 2 for _, lo, hi in brands])
+            for brand, lo, hi in brands:
+                # Cheaper brands sell more units; a random factor makes some
+                # SKUs hits and others slow movers (drives the Pareto view).
+                pop = (SUB_POP[sub] * ((lo + hi) / 2 / mid) ** -0.5
+                       * float(RNG.lognormal(0, 0.5)))
                 rows.append({
                     "Product ID": f"PROD-{pid:04d}",
                     "Product Name": f"{brand} {sub}",
                     "Category": category,
                     "Sub-Category": sub,
                     "Brand": brand,
-                    "Base Price": base_price,
-                    # Cost ratio varies by category realism (books cheap margin,
-                    # electronics tighter margin, fashion wide margin).
-                    "Cost Ratio": round(float(RNG.uniform(0.55, 0.82)), 3),
+                    "Base Price": float(RNG.uniform(lo, hi)),
+                    "Cost Ratio": round(float(RNG.uniform(clo, chi)), 3),
+                    "Female Share": fem,
+                    "Popularity": pop,
                 })
                 pid += 1
     return pd.DataFrame(rows)
 
 
 # --------------------------------------------------------------------------- #
-# 4. Assemble orders
+# 4. Daily demand curve (trend x weekday x sale events), per category
+# --------------------------------------------------------------------------- #
+def seasonal_weight():
+    """Return (days, weight[day, category], discount boost[day, category],
+    peak flag[day]) for every day in the date range."""
+    days = pd.date_range(START_DATE, END_DATE, freq="D")
+    nd, nc = len(days), len(CATEGORIES)
+    t = (days - START_DATE).days.to_numpy() / 365.25
+    trend = 1.11 ** t              # ~11% more orders a year (+~4% prices)
+    weekday = np.array([.94, .93, .95, .97, 1.03, 1.12, 1.15])[days.day_of_week]
+    month = np.array([1.0, .90, .95, .93, .95, .97, .97, 1.0, .97, 1.05, 1.05, 1.05])[days.month - 1]
+    noise = RNG.lognormal(0, 0.08, nd)
+    share = np.array([CATALOGUE_SPEC[c][0] for c in CATEGORIES])
+    W = (trend * weekday * month * noise)[:, None] * share[None, :]
+    B = np.zeros((nd, nc))
+    peak = np.zeros(nd, dtype=bool)
+    col = {c: k for k, c in enumerate(CATEGORIES)}
+
+    def event(start, end, mult, boost=0.0, cats=None, is_peak=False):
+        m = (days >= pd.Timestamp(start)) & (days <= pd.Timestamp(end))
+        ks = [col[c] for c in cats] if cats else range(nc)
+        for k in ks:
+            mk = mult[CATEGORIES[k]] if isinstance(mult, dict) else mult
+            W[m, k] *= mk
+            B[m, k] = np.maximum(B[m, k], boost)
+        if is_peak:
+            peak[m] = True
+
+    for y in (2022, 2023, 2024):
+        d = pd.Timestamp(DIWALI[y])
+        s0, s1 = MEGA_SALE[y]
+        event(f"{y}-01-01", f"{y}-01-31", 1.4, cats=["Sports"])              # New Year fitness
+        event(f"{y}-01-18", f"{y}-01-22", 1.6, 0.10)                          # Republic Day sale
+        event(f"{y}-06-01", f"{y}-07-15", 1.4, cats=["Books"])                # back to school
+        event(f"{y}-06-15", f"{y}-07-15", 1.5, 0.15, cats=["Fashion"])        # end-of-season sale
+        event(f"{y}-08-06", f"{y}-08-10", 1.6, 0.10)                          # Independence Day sale
+        event(s0, s1, {"Electronics": 3.2, "Fashion": 2.4, "Home & Kitchen": 2.6,
+                       "Beauty": 2.2, "Books": 1.6, "Sports": 1.8}, 0.12, is_peak=True)
+        event(d - pd.Timedelta(days=14), d - pd.Timedelta(days=1),
+              {"Electronics": 1.9, "Fashion": 2.2, "Home & Kitchen": 2.2,
+               "Beauty": 1.8, "Books": 1.2, "Sports": 1.3}, 0.08, is_peak=True)  # Diwali run-up
+        event(d + pd.Timedelta(days=1), d + pd.Timedelta(days=10), 0.85)       # post-Diwali lull
+        event(f"{y}-11-15", f"{y}-12-15", 1.15, cats=["Fashion"])            # wedding season
+        event(f"{y}-12-20", f"{y}-12-31", 1.2, 0.05)                          # year-end sale
+    return days, W, B, peak
+
+
+# --------------------------------------------------------------------------- #
+# 5. Delivery time by shipping mode
+# --------------------------------------------------------------------------- #
+def ship_days(mode, metro, peak):
+    n = len(mode)
+    lag = np.select(
+        [mode == "Same Day", mode == "Express", mode == "Standard"],
+        [RNG.choice([0, 1], n, p=[.7, .3]), RNG.integers(1, 4, n), RNG.integers(3, 8, n)],
+        RNG.integers(5, 11, n))                                   # Economy
+    slow = (mode != "Same Day") & ~metro                          # smaller cities +0-2 days
+    lag = lag + np.where(slow, RNG.integers(0, 3, n), 0)
+    lag = lag + np.where(peak & (mode != "Same Day"), RNG.random(n) < 0.4, 0)
+    return lag.astype(int)
+
+
+# --------------------------------------------------------------------------- #
+# 6. Assemble orders
 # --------------------------------------------------------------------------- #
 def build_orders(customers, products):
-    # Repeat-customer behaviour: sample customers with a skewed weight so a
-    # subset of "loyal" customers place disproportionately many orders.
-    cust_weights = RNG.gamma(shape=1.4, scale=1.0, size=len(customers))
-    cust_weights /= cust_weights.sum()
-    cust_idx = RNG.choice(len(customers), N_ORDERS, p=cust_weights)
+    days, W, B, peak = seasonal_weight()
+    nc = len(CATEGORIES)
+    flat = W.ravel()
+    pick = RNG.choice(flat.size, N_ORDERS, p=flat / flat.sum())
+    day_i, cat_i = pick // nc, pick % nc
+    order_dates = days[day_i]
+    cats = np.array(CATEGORIES)[cat_i]
 
-    prod_idx = RNG.integers(0, len(products), N_ORDERS)
+    # Product within category, weighted by SKU popularity.
+    prod_idx = np.empty(N_ORDERS, dtype=int)
+    for c in CATEGORIES:
+        m = cats == c
+        pool = products.index[products["Category"] == c].to_numpy()
+        w = products.loc[pool, "Popularity"].to_numpy()
+        prod_idx[m] = RNG.choice(pool, m.sum(), p=w / w.sum())
+    prod = products.loc[prod_idx].reset_index(drop=True)
 
-    # --- Order dates with November/December seasonality ---
-    span_days = (END_DATE - START_DATE).days
-    base = RNG.integers(0, span_days, N_ORDERS)
-    order_dates = START_DATE + pd.to_timedelta(base, unit="D")
-    # Nudge ~18% of orders into Nov/Dec to create a holiday peak.
-    peak_mask = RNG.random(N_ORDERS) < 0.18
-    peak_year = RNG.choice([2022, 2023, 2024], peak_mask.sum())
-    peak_month = RNG.choice([11, 12], peak_mask.sum())
-    peak_day = RNG.integers(1, 28, peak_mask.sum())
-    order_dates = order_dates.to_numpy().copy()
-    order_dates[peak_mask] = pd.to_datetime({
-        "year": peak_year, "month": peak_month, "day": peak_day
-    }).to_numpy()
-    order_dates = pd.to_datetime(order_dates)
+    # Customer: gender from the sub-category's buyer mix, then a customer of
+    # that gender. Skewed weights make a subset of customers loyal repeat buyers.
+    cust_w = RNG.gamma(shape=1.4, scale=1.0, size=len(customers))
+    female = RNG.random(N_ORDERS) < prod["Female Share"].to_numpy()
+    cust_idx = np.empty(N_ORDERS, dtype=int)
+    for g, m in (("Female", female), ("Male", ~female)):
+        pool = customers.index[customers["Gender"] == g].to_numpy()
+        w = cust_w[pool]
+        cust_idx[m] = RNG.choice(pool, m.sum(), p=w / w.sum())
+    cust = customers.loc[cust_idx].reset_index(drop=True)
 
-    # Ship date = order date + 1..8 days (mode faster for Express/Same Day).
-    ship_lag = RNG.integers(1, 9, N_ORDERS)
-    ship_dates = order_dates + pd.to_timedelta(ship_lag, unit="D")
+    quantity = np.empty(N_ORDERS, dtype=int)
+    discount = np.empty(N_ORDERS)
+    boost = B[day_i, cat_i]
+    for c in CATEGORIES:
+        m = cats == c
+        k = m.sum()
+        quantity[m] = RNG.choice([1, 2, 3, 4, 5], k, p=QTY_P[c])
+        a, b, scale, full = DISC[c]
+        d = RNG.beta(a, b, k) * scale + boost[m] * RNG.uniform(0.5, 1.2, k)
+        on_sale = boost[m] > 0
+        d[(RNG.random(k) < np.where(on_sale, full / 4, full))] = 0.0
+        discount[m] = np.clip(d, 0, MAX_DISC.get(c, 0.60))
+    discount = np.round(discount, 2)
 
-    quantity = RNG.integers(1, 6, N_ORDERS)
-    # Discounts: most orders 0-20%, occasional deep promo up to 40%.
-    discount = np.round(np.clip(RNG.beta(1.4, 6, N_ORDERS) * 0.6, 0, 0.4), 2)
-
-    prod = products.iloc[prod_idx].reset_index(drop=True)
-    cust = customers.iloc[cust_idx].reset_index(drop=True)
-
-    # Unit price wobbles +/-10% around base price (list-price variation/promos).
-    unit_price = np.round(prod["Base Price"].to_numpy()
-                          * RNG.uniform(0.9, 1.1, N_ORDERS), 2)
+    # Prices drift up ~4% a year, wobble +/-5% between orders, and end in 9.
+    t = (order_dates - START_DATE).days.to_numpy() / 365.25
+    p = prod["Base Price"].to_numpy() * 1.04 ** t * RNG.uniform(0.95, 1.05, N_ORDERS)
+    unit_price = np.maximum(np.round(p / 10) * 10 - 1, 49).astype(float)
 
     sales = np.round(quantity * unit_price * (1 - discount), 2)
     cost = np.round(quantity * unit_price * prod["Cost Ratio"].to_numpy(), 2)
     profit = np.round(sales - cost, 2)
 
+    city = cust["City"].to_numpy()
+    metro = np.isin(city, list(METROS))
+    sub = prod["Sub-Category"].to_numpy()
+    mode = RNG.choice(SHIPPING_MODES, N_ORDERS, p=SHIPPING_P)
+    mode = np.where((mode == "Same Day") & (~metro | (sub == "Furniture")), "Express", mode)
+    mode = np.where((mode == "Express") & (sub == "Furniture"), "Standard", mode)
+    ship_dates = order_dates + pd.to_timedelta(ship_days(mode, metro, peak[day_i]), unit="D")
+
+    pay = RNG.choice(PAYMENT_METHODS, N_ORDERS, p=PAYMENT_P)
+    pay = np.where((pay == "EMI") & (sales < 10_000), "Credit Card", pay)
+    pay = np.where((sales >= 30_000) & (RNG.random(N_ORDERS) < 0.25), "EMI", pay)
+    pay = np.where((pay == "Cash on Delivery") & (sales > 50_000), "UPI", pay)
+
     orders = pd.DataFrame({
-        "Order ID": [f"ORD-{i:07d}" for i in range(1, N_ORDERS + 1)],
         "Customer ID": cust["Customer ID"].to_numpy(),
         "Customer Name": cust["Customer Name"].to_numpy(),
         "Gender": cust["Gender"].to_numpy(),
         "Age": cust["Age"].to_numpy(),
         "Country": cust["Country"].to_numpy(),
         "State": cust["State"].to_numpy(),
-        "City": cust["City"].to_numpy(),
+        "City": city,
         "Product ID": prod["Product ID"].to_numpy(),
         "Product Name": prod["Product Name"].to_numpy(),
         "Category": prod["Category"].to_numpy(),
-        "Sub-Category": prod["Sub-Category"].to_numpy(),
+        "Sub-Category": sub,
         "Brand": prod["Brand"].to_numpy(),
         "Quantity": quantity,
         "Unit Price": unit_price,
@@ -249,16 +437,17 @@ def build_orders(customers, products):
         "Profit": profit,
         "Order Date": order_dates,
         "Ship Date": ship_dates,
-        "Payment Method": RNG.choice(PAYMENT_METHODS, N_ORDERS,
-                                     p=[.24, .18, .16, .17, .10, .10, .05]),
-        "Shipping Mode": RNG.choice(SHIPPING_MODES, N_ORDERS,
-                                    p=[.45, .28, .12, .15]),
+        "Payment Method": pay,
+        "Shipping Mode": mode,
     })
+    # Order IDs run in date order, as an order system would issue them.
+    orders = orders.sort_values("Order Date", kind="stable").reset_index(drop=True)
+    orders.insert(0, "Order ID", [f"ORD-{i:07d}" for i in range(1, N_ORDERS + 1)])
     return orders
 
 
 # --------------------------------------------------------------------------- #
-# 5. Inject realistic data-quality problems
+# 7. Inject realistic data-quality problems
 # --------------------------------------------------------------------------- #
 def dirty_it(df):
     df = df.copy()

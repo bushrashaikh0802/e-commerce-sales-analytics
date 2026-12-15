@@ -1,57 +1,68 @@
 Product,revenue,share_pct,cumulative_pct,class
-Apple Laptops,1306768.2,8.71,8.71,A
-HP Laptops,1106338.0,7.38,16.09,A
-Apple Smartphones,823545.13,5.49,21.58,A
-Samsung Smartphones,792096.03,5.28,26.86,A
-Dell Laptops,732527.53,4.88,31.74,A
-Sony Cameras,658853.5,4.39,36.14,A
-Google Smartphones,645903.3,4.31,40.44,A
-Ashley Furniture,601130.41,4.01,44.45,A
-Nikon Cameras,595307.41,3.97,48.42,A
-IKEA Furniture,493259.32,3.29,51.71,A
-Bosch Appliances,469617.32,3.13,54.84,A
-Lenovo Laptops,465913.49,3.11,57.95,A
-Philips Appliances,458399.71,3.06,61.0,A
-Titan Watches,453252.97,3.02,64.03,A
-LG Appliances,452084.99,3.01,67.04,A
-Canon Cameras,389786.42,2.6,69.64,A
-Fossil Watches,329048.58,2.19,71.83,A
-Wayfair Furniture,319349.83,2.13,73.96,A
-TheNorthFace Outdoor,279035.0,1.86,75.82,A
-JBL Headphones,272203.04,1.81,77.64,A
-OnePlus Smartphones,251076.1,1.67,79.31,A
-Apple Headphones,249575.1,1.66,80.97,A
-Adidas Fitness,218814.38,1.46,82.43,B
-Reebok Fitness,196190.79,1.31,83.74,B
-Bata Footwear,192186.16,1.28,85.02,B
-Bose Headphones,163699.36,1.09,86.11,B
-Casio Watches,136353.15,0.91,87.02,B
-Zara Men's Wear,134493.39,0.9,87.92,B
-Adidas Footwear,124840.5,0.83,88.75,B
-Decathlon Outdoor,117136.56,0.78,89.53,B
-Maybelline Makeup,115075.69,0.77,90.3,B
-Zara Women's Wear,114320.19,0.76,91.06,B
-Nike Fitness,106689.16,0.71,91.77,B
-L'Oreal Makeup,104875.29,0.7,92.47,B
-Forever21 Women's Wear,102440.61,0.68,93.16,B
-Nike Women's Wear,97000.77,0.65,93.8,B
-Nike Footwear,94733.24,0.63,94.44,B
-Nivea Skincare,89325.27,0.6,95.03,B
-Prestige Cookware,86601.01,0.58,95.61,C
-Tefal Cookware,83242.97,0.56,96.16,C
-Puma Footwear,75776.53,0.51,96.67,C
-Olay Skincare,72237.76,0.48,97.15,C
-H&M Women's Wear,61466.93,0.41,97.56,C
-Columbia Outdoor,58067.44,0.39,97.95,C
-Sony Headphones,44442.73,0.3,98.24,C
-OReilly Non-Fiction,41595.63,0.28,98.52,C
-Penguin Non-Fiction,40064.96,0.27,98.79,C
-Levis Men's Wear,33061.17,0.22,99.01,C
-H&M Men's Wear,30807.48,0.21,99.21,C
-Nike Men's Wear,30543.23,0.2,99.42,C
-Hawkins Cookware,19918.75,0.13,99.55,C
-HarperCollins Fiction,17072.27,0.11,99.66,C
-Wiley Non-Fiction,14397.49,0.1,99.76,C
-MAC Makeup,13436.1,0.09,99.85,C
-Penguin Fiction,11998.51,0.08,99.93,C
-Neutrogena Skincare,10598.74,0.07,100.0,C
+ASUS Laptops,12078955.23,8.19,8.19,A
+Realme Smartphones,9960664.27,6.75,14.94,A
+Sony Headphones,9484170.13,6.43,21.36,A
+Apple Smartphones,9417282.71,6.38,27.75,A
+Samsung Smartphones,8060161.84,5.46,33.21,A
+OnePlus Smartphones,7339990.18,4.97,38.18,A
+Dell Laptops,6791603.19,4.6,42.79,A
+Apple Smartwatches,5522878.3,3.74,46.53,A
+Apple Laptops,5198197.62,3.52,50.05,A
+Fossil Watches,4088716.46,2.77,52.82,A
+Lenovo Laptops,4062814.6,2.75,55.58,A
+Xiaomi Smartphones,3517494.29,2.38,57.96,A
+HP Laptops,3154517.6,2.14,60.1,A
+JBL Headphones,3006892.8,2.04,62.13,A
+Bajaj Appliances,2906856.63,1.97,64.1,A
+Bata Footwear,2885077.53,1.96,66.06,A
+LG Appliances,2709864.81,1.84,67.9,A
+Pepperfry Furniture,2600753.18,1.76,69.66,A
+W Women's Wear,2441158.68,1.65,71.31,A
+IKEA Furniture,2360254.55,1.6,72.91,A
+Levi's Men's Wear,2226613.53,1.51,74.42,A
+Libas Women's Wear,2180926.18,1.48,75.9,A
+Godrej Interio Furniture,2172037.43,1.47,77.37,A
+Pigeon Cookware,2132876.49,1.45,78.82,A
+Philips Appliances,1977256.87,1.34,80.16,A
+Nike Footwear,1874906.29,1.27,81.43,B
+Titan Watches,1847299.52,1.25,82.68,B
+Biba Women's Wear,1765661.13,1.2,83.88,B
+Puma Footwear,1604259.92,1.09,84.96,B
+Campus Footwear,1578377.08,1.07,86.03,B
+Urban Ladder Furniture,1464261.94,0.99,87.03,B
+Milton Cookware,1110589.3,0.75,87.78,B
+Roadster Men's Wear,1015263.31,0.69,88.47,B
+Nivia Outdoor,980844.25,0.66,89.13,B
+Hawkins Cookware,963437.14,0.65,89.78,B
+boAt Smartwatches,931151.04,0.63,90.42,B
+Noise Smartwatches,900688.02,0.61,91.03,B
+Havells Appliances,885589.3,0.6,91.63,B
+Lakme Makeup,837513.42,0.57,92.19,B
+Wildcraft Outdoor,743888.36,0.5,92.7,B
+Maybelline Makeup,727089.22,0.49,93.19,B
+FabIndia Women's Wear,679302.22,0.46,93.65,B
+Fastrack Watches,653371.5,0.44,94.09,B
+Fire-Boltt Smartwatches,649816.15,0.44,94.53,B
+Boldfit Fitness,622942.23,0.42,94.96,B
+Decathlon Fitness,620849.14,0.42,95.38,B
+Casio Watches,618540.14,0.42,95.8,C
+Prestige Cookware,611569.95,0.41,96.21,C
+Peter England Men's Wear,610903.76,0.41,96.62,C
+Cosco Fitness,500457.24,0.34,96.96,C
+Sugar Makeup,459566.64,0.31,97.27,C
+boAt Headphones,442836.12,0.3,97.58,C
+Allen Solly Men's Wear,441923.05,0.3,97.87,C
+Noise Headphones,432324.2,0.29,98.17,C
+Penguin Fiction,407044.82,0.28,98.44,C
+Wiley Non-Fiction,368941.68,0.25,98.69,C
+Decathlon Outdoor,361072.58,0.24,98.94,C
+Arihant Non-Fiction,347095.21,0.24,99.17,C
+Nivea Skincare,290641.44,0.2,99.37,C
+Mamaearth Skincare,227656.79,0.15,99.52,C
+Minimalist Skincare,159217.92,0.11,99.63,C
+HarperCollins Fiction,143307.02,0.1,99.73,C
+Nykaa Cosmetics Makeup,102708.44,0.07,99.8,C
+Nivia Fitness,87790.98,0.06,99.86,C
+Penguin Non-Fiction,83463.7,0.06,99.92,C
+Himalaya Skincare,68002.1,0.05,99.96,C
+Rupa Fiction,56954.56,0.04,100.0,C

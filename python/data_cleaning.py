@@ -22,7 +22,8 @@ Cleaning steps (in order)
     ship-before-order).
 7.  Handle missing values (median / mode / rule-based imputation, drop where
     imputation would be dishonest).
-8.  Detect and handle outliers (IQR capping on Quantity).
+8.  Detect and handle outliers (Quantity capped at Tukey's extreme fence,
+    Q3 + 3 x IQR).
 9.  Recompute financials so Sales / Cost / Profit stay internally consistent.
 10. Engineer calculated columns (Profit Margin, Month, Year, Quarter, Weekday,
     Customer Age Group, Delivery Days, Order Value bucket).
@@ -188,10 +189,13 @@ def handle_missing(df):
 # 8. Outliers
 # --------------------------------------------------------------------------- #
 def handle_outliers(df):
-    banner("8. DETECT & HANDLE OUTLIERS (Quantity, IQR cap)")
+    banner("8. DETECT & HANDLE OUTLIERS (Quantity, Q3 + 3 x IQR cap)")
+    # Most orders hold 1-2 items, so the usual 1.5 x IQR fence (3.5) would cap
+    # genuine orders of 4-5 items. The 3 x IQR "extreme outlier" fence keeps
+    # them and still catches the 500-2,000 unit data-entry errors.
     q1, q3 = df["Quantity"].quantile([0.25, 0.75])
     iqr = q3 - q1
-    upper = q3 + 1.5 * iqr
+    upper = q3 + 3 * iqr
     n_out = int((df["Quantity"] > upper).sum())
     print(f"  Q1={q1}  Q3={q3}  IQR={iqr}  upper bound={upper:.1f}")
     print(f"  {n_out:,} quantity outliers capped to {upper:.0f}")
@@ -214,8 +218,8 @@ def recompute_financials(df):
     df["Cost"] = (df["Cost"] * df["Quantity"]).round(2)
     df["Profit"] = (df["Sales"] - df["Cost"]).round(2)
     print("  Recomputed Sales, Cost, Profit.")
-    print(f"  Total Sales : ${df['Sales'].sum():,.0f}")
-    print(f"  Total Profit: ${df['Profit'].sum():,.0f}")
+    print(f"  Total Sales : Rs {df['Sales'].sum():,.0f}")
+    print(f"  Total Profit: Rs {df['Profit'].sum():,.0f}")
     return df
 
 
@@ -239,9 +243,10 @@ def engineer_features(df):
     df["Customer Age Group"] = pd.cut(df["Age"], bins=bins, labels=labels,
                                       right=True)
 
-    ov_bins = [-1, 100, 300, 700, 1e9]
-    ov_labels = ["Low (<100)", "Medium (100-300)",
-                 "High (300-700)", "Premium (700+)"]
+    # Order value bands in rupees.
+    ov_bins = [-1, 1_000, 5_000, 20_000, 1e12]
+    ov_labels = ["Low (<1K)", "Medium (1K-5K)",
+                 "High (5K-20K)", "Premium (20K+)"]
     df["Order Value Segment"] = pd.cut(df["Sales"], bins=ov_bins,
                                        labels=ov_labels)
     print("  Added: Profit Margin, Year, Month, Month Name, Quarter, Weekday,")

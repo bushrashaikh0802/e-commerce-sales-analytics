@@ -2,3 +2,7 @@
 -r requirements.txt
 pytest>=8.0
 pytest-django>=4.8
+# Re-run notebooks/data_cleaning.ipynb (jupyter nbconvert --execute, or nbclient)
+nbformat>=5.10
+nbclient>=0.10
+ipykernel>=6.29

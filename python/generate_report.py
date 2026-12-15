@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from datetime import datetime
 
 import matplotlib
@@ -47,15 +48,32 @@ BLUE, ORANGE, GREEN, GREY = "#257de0", "#f47230", "#00b894", "#8b93a3"
 SEG_COLORS = ["#008a17", "#257de0", "#00b894", "#f2a600", "#f47230", "#ec4647"]
 
 
+CUR = "₹"   # set by --currency; ₹ uses Indian grouping (12,34,567) and L / Cr
+
+
+def _group(v: float) -> str:
+    s = f"{abs(v):,.0f}"
+    if CUR == "₹":
+        n = s.replace(",", "")
+        head, tail = n[:-3], n[-3:]
+        parts = []
+        while len(head) > 2:
+            parts.insert(0, head[-2:])
+            head = head[:-2]
+        s = ",".join(([head] if head else []) + parts + [tail]) if head or parts else tail
+    return ("-" if v < 0 else "") + CUR + s
+
+
 def money(v: float) -> str:
-    return f"${v:,.0f}"
+    return _group(round(v))
 
 
 def short(v: float) -> str:
-    for div, suf in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+    units = ((1e7, "Cr"), (1e5, "L"), (1e3, "K")) if CUR == "₹" else ((1e9, "B"), (1e6, "M"), (1e3, "K"))
+    for div, suf in units:
         if abs(v) >= div:
-            return f"${v / div:.2f}{suf}"
-    return f"${v:,.0f}"
+            return f"{'-' if v < 0 else ''}{CUR}{abs(v) / div:.2f}{suf}"
+    return money(v)
 
 
 def _style(ax, title: str, subtitle: str = ""):
@@ -164,7 +182,7 @@ def fig_discount(bands, path: str):
         ax.text(i, v + (1 if v >= 0 else -3), f"{v:.1f}%", ha="center", fontsize=9, color="#4a5160")
     ax.axhline(0, color="#d0d4dc", linewidth=1)
     ax.yaxis.set_major_formatter(mtick.PercentFormatter())
-    _style(ax, "Average profit margin by discount band", "Deeper discounts erode margin")
+    _style(ax, "Profit margin by discount band", "Total profit ÷ total sales in each band")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -296,7 +314,7 @@ Model: {'seasonal trend, `(a + b·t) × seasonal index[month]`' if fc.model.seas
 
 ![Discount vs margin](figures/discount_margin.png)
 
-{tbl(['Discount band', 'Orders', 'Avg margin', 'Sales'], [[str(b), f"{int(x.orders):,}", f"{x.avg_margin_pct:.1f}%", money(x.sales)] for b, x in bands.iterrows()])}
+{tbl(['Discount band', 'Orders', 'Margin (profit ÷ sales)', 'Sales'], [[str(b), f"{int(x.orders):,}", f"{x.avg_margin_pct:.1f}%", money(x.sales)] for b, x in bands.iterrows()])}
 ## Top categories and states
 
 {tbl(['Category', 'Sales', 'Share'], [[c, money(v), f"{v / cat.sum() * 100:.1f}%"] for c, v in cat.items()])}
@@ -330,7 +348,14 @@ def main():
     ap.add_argument("--input", default=DEFAULT_INPUT, help="cleaned CSV (default: data/cleaned/...)")
     ap.add_argument("--year", type=int, default=None, help="report year (default: latest in data)")
     ap.add_argument("--out", default=os.path.join(ROOT, "reports"), help="output folder")
+    ap.add_argument("--currency", default="₹", help="currency symbol for money values (default: ₹)")
     a = ap.parse_args()
+    global CUR
+    CUR = a.currency
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")   # ₹ on Windows consoles
+    except (AttributeError, ValueError):
+        pass
     s = build(a.input, a.out, a.year)
     print(f"Report for {s['year']} written to {a.out}")
     print(f"  sales {money(s['kpis']['sales'])} · forecast MAPE {s['forecast']['mape_pct']:.1f}% · "

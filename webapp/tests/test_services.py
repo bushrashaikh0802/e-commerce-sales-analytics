@@ -10,7 +10,8 @@ from openpyxl import Workbook
 from analytics.models import Dataset, ScheduledReport
 from analytics.services import exporters, insights, metrics
 from analytics.services.automation import run_due
-from analytics.services.ingest import IngestError, map_columns, parse_dates, read_table, to_number, validate_and_clean
+from analytics.services.ingest import (IngestError, currency_from_country, map_columns, parse_dates, read_table,
+                                       to_number, validate_and_clean)
 from analytics.services.reports import build_report, period_window
 
 from .conftest import make_csv
@@ -21,6 +22,13 @@ def test_column_mapping_synonyms():
     m = map_columns(["Invoice No", "Purchase Date", "Revenue (INR)", "Units Sold", "Country", "Client"])
     assert m == {"order_id": "Invoice No", "order_date": "Purchase Date", "sales": "Revenue (INR)",
                  "quantity": "Units Sold", "region": "Country", "customer": "Client"}
+
+
+def test_currency_from_country_column():
+    assert currency_from_country(pd.DataFrame({"Country": ["India"] * 9 + ["Nepal"]})) == "₹"
+    assert currency_from_country(pd.DataFrame({"country": ["United States", " USA "]})) is None   # no 80% majority
+    assert currency_from_country(pd.DataFrame({"Country": ["India", "Nepal"]})) is None
+    assert currency_from_country(pd.DataFrame({"Region": ["India"]})) is None
 
 
 def test_number_and_date_parsing():
