@@ -88,7 +88,7 @@ html.embedded .app{grid-template-columns:minmax(0,1fr)}
 html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .main-col{min-width:0}
 .sidebar{
-  position:sticky;top:0;height:100vh;overflow-y:auto;z-index:40;
+  position:sticky;top:0;height:100vh;height:100dvh;align-self:start;overflow-y:auto;z-index:40;
   background:var(--surface);border-right:1px solid var(--border);
   display:flex;flex-direction:column;padding:20px 14px;
 }
@@ -232,7 +232,9 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .kpi .spark svg{width:100%;height:34px;display:block;overflow:visible}
 
 /* Insight cards */
-.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:14px}
+.insights{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.insights{grid-template-columns:minmax(0,1fr)}}
 .insight{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
   padding:14px 16px;display:flex;gap:12px;align-items:flex-start;min-width:0;
@@ -261,10 +263,13 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .chart{position:relative;height:var(--h,280px);min-width:0}
 .card .tv-wrap{display:none;height:var(--h,280px);overflow:auto}
 .card .pv-wrap{display:none}
-.card[data-view="table"] .chart,.card[data-view="pie"] .chart{display:none}
+.card[data-view="table"] .chart,.card[data-view="donut"] .chart{display:none}
 .card[data-view="table"] .tv-wrap{display:block}
-.card[data-view="pie"] .pv-wrap{display:grid}
-.card[data-view="table"] .legend-row,.card[data-view="pie"] .legend-row{display:none}
+.card[data-view="donut"] .pv-wrap{display:grid}
+.card[data-view="table"] .legend-row,.card[data-view="donut"] .legend-row{display:none}
+.seg.vw button[hidden]{display:none}
+/* formula tooltips */
+[data-tip].has-formula{cursor:help;text-decoration:underline dotted var(--text-3);text-underline-offset:3px}
 .card .pv-wrap{overflow:hidden}
 .card .pv-wrap .pie-legend{max-height:100%;overflow-y:auto;scrollbar-width:thin}
 .card .pv-wrap .pie-legend.dense{gap:0}
@@ -361,6 +366,7 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .heat .hc{border-radius:5px;height:21px;transition:transform .1s}
 .heat .hc:hover{outline:2px solid var(--text);outline-offset:-1px}
 .heat .hl{color:var(--text-2);font-weight:500;display:flex;align-items:center;font-size:11px;white-space:nowrap;overflow:hidden}
+.heat .hl span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .heat .hh{justify-content:center;text-align:center;font-size:10.5px;color:var(--text-3)}
 .scale{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .scale .bar{flex:1;height:8px;border-radius:4px;max-width:220px}
@@ -417,6 +423,7 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 @media (prefers-reduced-motion:reduce){.boot-skel .sk i,.boot-skel .sk b,.boot-skel .sk em,.boot-skel .sk-card,.data-status.saving .ds-dot{animation:none}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nodata .welcome{display:block}
+.nodata .empty,.booting .empty{display:none!important}
 .nodata .section,.nodata .filterbar,.nodata .chip-count,.nodata #exportBtn,.nodata .foot,.nodata .nav-label,.nodata #nav{display:none}
 .wl-card{
   max-width:860px;margin:10px auto 0;background:var(--surface);border:1px solid var(--border);border-radius:22px;
@@ -484,7 +491,30 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .dt td,.dt th{padding:9px 12px}
 .dt td.muted{color:var(--text-3)}
 .dt tbody tr:nth-child(even) td{background:var(--surface-2)}
-.dt tbody tr:hover td{background:var(--hover)}
+.dt tbody tr:hover td{box-shadow:inset 0 0 0 9999px var(--hover)}
+/* sticky header (from .tbl th) + sticky row number and first column */
+.dt-wrap{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.dt .stk{position:sticky;left:0;z-index:1;background:var(--surface)}
+.dt th.stk{z-index:3}
+.dt .rn{width:64px;min-width:64px;max-width:64px}
+.dt .c1{left:64px;box-shadow:inset -1px 0 0 var(--border);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.dt tbody tr:nth-child(even) td.stk{background:var(--surface-2)}
+.dt tbody tr:hover td.c1{box-shadow:inset 0 0 0 9999px var(--hover),inset -1px 0 0 var(--border)}
+/* column picker */
+.dt-right{display:flex;align-items:center;gap:12px;margin-left:auto;min-width:0}
+.dt-colwrap{position:relative}
+#dtColsBtn .cnt{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.dt-cols{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(420px,calc(100vw - 48px));background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow-lg);padding:10px}
+.dt-cols[hidden]{display:none}
+.dt-cols-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px;font-size:12.5px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.dt-cols-head .link{border:0;background:none;color:var(--accent-ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px;border-radius:6px}
+.dt-cols-head .link:hover{background:var(--hover)}
+.dt-cols-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;max-height:320px;overflow:auto;scrollbar-width:thin}
+.dt-cols-list label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;min-width:0}
+.dt-cols-list label:hover{background:var(--hover)}
+.dt-cols-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-cols-list input{accent-color:var(--accent);margin:0;flex:none}
+@media (max-width:640px){.dt-cols-list{grid-template-columns:minmax(0,1fr)}.dt-right{margin-left:0;width:100%;justify-content:space-between}.dt-cols{right:auto;left:auto;right:0}}
 .dt-none{text-align:center!important;color:var(--text-3);padding:28px!important}
 .dt-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--text-2)}
 .dt-foot .lbl{display:flex;align-items:center;gap:8px}
@@ -564,6 +594,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
   background:var(--neg-soft);color:var(--text);border:1px solid var(--border);font-size:13px;
 }
 .empty.show{display:flex}
+.empty .btn[hidden]{display:none}
 .foot{
   display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   padding:18px 0 0;margin-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3);
@@ -706,7 +737,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         </div>
       </section>
 
-      <div class="empty" id="empty"><span data-ic="info"></span><span>No orders match this combination of filters.</span><button class="btn" id="emptyReset">Reset filters</button></div>
+      <div class="empty" id="empty" role="status"><span data-ic="info"></span><span id="emptyMsg">No orders match this combination of filters.</span><button class="btn" id="emptyReset">Reset filters</button></div>
 
       <!-- ============ Overview ============ -->
       <section class="section" id="sec-overview">
@@ -718,7 +749,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
               <div><h3 id="trendTitle">Revenue &amp; profit trend</h3><div class="cap" id="trendCap">Monthly totals</div></div>
               <div class="tools">
                 <div class="legend-row"><span><i class="line" style="background:var(--s1)"></i>Sales</span><span id="lgProfit"><i class="line" style="background:var(--s2)"></i>Profit</span></div>
-                <div class="vw" data-tv="trend"></div>
+                <div class="vw" data-tv="trend" data-views="line bar table"></div>
               </div>
             </div>
             <div class="chart"><canvas id="trend" aria-label="Monthly sales and profit line chart" role="img"></canvas></div>
@@ -726,7 +757,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           </div>
           <div data-need="years2" class="card span-4" style="--h:320px">
             <div class="card-head"><div><h3>Yearly performance</h3><div class="cap" id="yearCap">Totals per year</div></div>
-              <div class="tools"><div class="vw" data-tv="yearBar"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="yearBar" data-views="line bar table" data-default="bar"></div></div></div>
             <div class="chart"><canvas id="yearBar" role="img" aria-label="Yearly sales and profit bar chart"></canvas></div>
             <div class="tv-wrap" data-for="yearBar"></div>
           </div>
@@ -741,9 +772,9 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
             <div class="card-head"><div><h3>Sales by category</h3><div class="cap">Revenue and share of total</div></div></div>
             <div class="barlist" id="catList"></div>
           </div>
-          <div data-need="cat" class="card span-7" style="--h:300px" data-default="pie">
+          <div data-need="cat" class="card span-7" style="--h:300px">
             <div class="card-head"><div><h3>Category composition</h3><div class="cap">Share of revenue by category · hover a slice or name</div></div>
-              <div class="tools"><div class="vw" data-tv="catPie"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="catPie" data-views="bar donut table" data-default="donut"></div></div></div>
             <div class="chart"><canvas id="catBar" role="img" aria-label="Revenue by category bar chart"></canvas></div>
             <div class="pie-wrap pv-wrap pv-own">
               <div class="pie-box"><canvas id="catPie" role="img" aria-label="Revenue share by category pie chart"></canvas>
@@ -754,13 +785,13 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           </div>
           <div data-need="sub" class="card span-6" style="--h:340px">
             <div class="card-head"><div><h3>Top sub-categories</h3><div class="cap">Top 10 by revenue</div></div>
-              <div class="tools"><div class="vw" data-tv="subBar"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="subBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="subBar" role="img" aria-label="Top sub-categories bar chart"></canvas></div>
             <div class="tv-wrap" data-for="subBar"></div>
           </div>
           <div data-need="prod" class="card span-6" style="--h:340px">
             <div class="card-head"><div><h3>Top products</h3><div class="cap">Top 10 by revenue</div></div>
-              <div class="tools"><div class="vw" data-tv="prodBar"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="prodBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="prodBar" role="img" aria-label="Top products bar chart"></canvas></div>
             <div class="tv-wrap" data-for="prodBar"></div>
           </div>
@@ -781,7 +812,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           </div>
           <div data-need="age" class="card span-6" style="--h:260px">
             <div class="card-head"><div><h3>Revenue by age group</h3><div class="cap">Customer age band at time of order</div></div>
-              <div class="tools"><div class="vw" data-tv="ageBar"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="ageBar" data-views="bar donut table"></div></div></div>
             <div class="chart"><canvas id="ageBar" role="img" aria-label="Revenue by age group bar chart"></canvas></div>
             <div class="tv-wrap" data-for="ageBar"></div>
           </div>
@@ -798,7 +829,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <div class="grid">
           <div data-need="state" class="card span-6" style="--h:380px">
             <div class="card-head"><div><h3 id="stateTitle">Revenue by state</h3><div class="cap" id="stateCap">Ranked by revenue</div></div>
-              <div class="tools"><div class="vw" data-tv="stateBar"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="stateBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="stateBar" role="img" aria-label="Revenue by state bar chart"></canvas></div>
             <div class="tv-wrap" data-for="stateBar"></div>
           </div>
@@ -816,22 +847,22 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <div class="grid">
           <div data-need="cat profit" class="card span-6" style="--h:300px">
             <div class="card-head"><div><h3>Profit contribution by category</h3><div class="cap">Waterfall · each step adds to total profit</div></div>
-              <div class="tools"><div class="vw" data-tv="waterfall"></div></div></div>
+              <div class="tools"><div class="vw" data-tv="waterfall" data-views="graph table" data-glabel="Waterfall"></div></div></div>
             <div class="chart"><canvas id="waterfall" role="img" aria-label="Profit waterfall chart"></canvas></div>
             <div class="tv-wrap" data-for="waterfall"></div>
           </div>
           <div data-need="disc profit" class="card span-6" style="--h:300px">
-            <div class="card-head"><div><h3>Average margin by discount band</h3><div class="cap">Profit ÷ sales, averaged per order</div></div>
-              <div class="tools"><div class="vw" data-tv="discBar"></div></div></div>
+            <div class="card-head"><div><h3>Profit margin by discount band</h3><div class="cap">Total profit ÷ total sales in each band · hover for the numbers</div></div>
+              <div class="tools"><div class="vw" data-tv="discBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="discBar" role="img" aria-label="Margin by discount band bar chart"></canvas></div>
             <div class="tv-wrap" data-for="discBar"></div>
           </div>
           <div data-need="disc profit" class="card span-12" style="--h:320px">
             <div class="card-head">
-              <div><h3>Discount vs profit margin</h3><div class="cap">Sampled orders (dots) with the average margin at each discount level (line)</div></div>
+              <div><h3>Discount vs profit margin</h3><div class="cap">Sampled orders (dots) and the margin at each discount level (line: total profit ÷ total sales)</div></div>
               <div class="tools">
-                <div class="legend-row"><span><i style="background:var(--s1);border-radius:50%;opacity:.6"></i>Order</span><span><i class="line" style="background:var(--s2)"></i>Average margin</span></div>
-                <div class="vw" data-tv="scatter"></div>
+                <div class="legend-row"><span><i style="background:var(--s1);border-radius:50%;opacity:.6"></i>Order</span><span><i class="line" style="background:var(--s2)"></i>Margin at each discount</span></div>
+                <div class="vw" data-tv="scatter" data-views="graph table" data-glabel="Scatter"></div>
               </div>
             </div>
             <div class="chart"><canvas id="scatter" role="img" aria-label="Discount versus margin scatter plot"></canvas></div>
@@ -872,26 +903,26 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
             </div>
             <div class="card span-8" style="--h:320px">
               <div class="card-head"><div><h3>Monthly performance</h3><div class="cap" id="cmpTrendCap">Per month</div></div>
-                <div class="tools"><div class="seg" id="cmpMetric" role="group" aria-label="Metric"><button type="button" data-m="sales" aria-pressed="true">Sales</button><button type="button" data-m="profit" aria-pressed="false">Profit</button><button type="button" data-m="orders" aria-pressed="false">Orders</button></div><div class="vw" data-tv="cmpTrend"></div></div></div>
+                <div class="tools"><div class="seg" id="cmpMetric" role="group" aria-label="Metric"><button type="button" data-m="sales" aria-pressed="true">Sales</button><button type="button" data-m="profit" aria-pressed="false">Profit</button><button type="button" data-m="orders" aria-pressed="false">Orders</button></div><div class="vw" data-tv="cmpTrend" data-views="line bar table"></div></div></div>
               <div class="legend-row cmp-legend" style="margin:-4px 0 10px"></div>
               <div class="chart"><canvas id="cmpTrend" role="img" aria-label="Monthly comparison line chart"></canvas></div>
             </div>
             <div class="card span-4" id="cmpYearCard" style="--h:320px">
-              <div class="card-head"><div><h3>Yearly performance</h3><div class="cap" id="cmpYearCap">Per year</div></div><div class="tools"><div class="vw" data-tv="cmpYearly"></div></div></div>
+              <div class="card-head"><div><h3>Yearly performance</h3><div class="cap" id="cmpYearCap">Per year</div></div><div class="tools"><div class="vw" data-tv="cmpYearly" data-views="line bar table" data-default="bar"></div></div></div>
               <div class="legend-row cmp-legend" style="margin:-4px 0 10px"></div>
               <div class="chart"><canvas id="cmpYearly" role="img" aria-label="Yearly comparison bar chart"></canvas></div>
             </div>
             <div class="card span-12" id="cmpCatCard" style="--h:340px">
-              <div class="card-head"><div><h3>Category performance</h3><div class="cap" id="cmpCatCap">Sales by category</div></div><div class="tools"><div class="legend-row cmp-legend"></div><div class="vw" data-tv="cmpCat"></div></div></div>
+              <div class="card-head"><div><h3>Category performance</h3><div class="cap" id="cmpCatCap">Sales by category</div></div><div class="tools"><div class="legend-row cmp-legend"></div><div class="vw" data-tv="cmpCat" data-views="bar table"></div></div></div>
               <div class="chart"><canvas id="cmpCat" role="img" aria-label="Category comparison bar chart"></canvas></div>
             </div>
             <div class="card span-6" id="cmpProdCard" style="--h:400px">
-              <div class="card-head"><div><h3>Product performance</h3><div class="cap" id="cmpProdCap">Top products by sales</div></div><div class="tools"><div class="vw" data-tv="cmpProd"></div></div></div>
+              <div class="card-head"><div><h3>Product performance</h3><div class="cap" id="cmpProdCap">Top products by sales</div></div><div class="tools"><div class="vw" data-tv="cmpProd" data-views="bar table"></div></div></div>
               <div class="legend-row cmp-legend" style="margin:-4px 0 10px"></div>
               <div class="chart"><canvas id="cmpProd" role="img" aria-label="Product comparison bar chart"></canvas></div>
             </div>
             <div class="card span-6" id="cmpRegCard" style="--h:400px">
-              <div class="card-head"><div><h3>Regional sales</h3><div class="cap" id="cmpRegCap">Top regions by sales</div></div><div class="tools"><div class="vw" data-tv="cmpReg"></div></div></div>
+              <div class="card-head"><div><h3>Regional sales</h3><div class="cap" id="cmpRegCap">Top regions by sales</div></div><div class="tools"><div class="vw" data-tv="cmpReg" data-views="bar table"></div></div></div>
               <div class="legend-row cmp-legend" style="margin:-4px 0 10px"></div>
               <div class="chart"><canvas id="cmpReg" role="img" aria-label="Regional comparison bar chart"></canvas></div>
             </div>
@@ -905,7 +936,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <div class="grid">
           <div data-need="fc" class="card span-8" style="--h:320px">
             <div class="card-head"><div><h3>Sales forecast<span class="ai-tag">Model</span></h3><div class="cap" id="fcCap">Next 6 months</div></div>
-              <div class="tools"><div class="legend-row"><span><i class="line" style="background:var(--s1)"></i>Actual</span><span><i class="dash"></i>Forecast</span><span><i style="background:var(--accent-soft)"></i>95% range</span><span id="lgAnom"><i style="background:var(--neg);border-radius:50%"></i>Unusual month</span></div><div class="vw" data-tv="fcChart"></div></div></div>
+              <div class="tools"><div class="legend-row"><span><i class="line" style="background:var(--s1)"></i>Actual</span><span><i class="dash"></i>Forecast</span><span><i style="background:var(--accent-soft)"></i>95% range</span><span id="lgAnom"><i style="background:var(--neg);border-radius:50%"></i>Unusual month</span></div><div class="vw" data-tv="fcChart" data-views="line table"></div></div></div>
             <div class="chart"><canvas id="fcChart" role="img" aria-label="Monthly sales with a six-month forecast"></canvas></div>
           </div>
           <div data-need="fc" class="card span-4">
@@ -914,7 +945,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           </div>
           <div data-need="cust" class="card span-7" style="--h:300px">
             <div class="card-head"><div><h3>Customer segments (RFM)</h3><div class="cap" id="rfmCap">Recency, frequency and monetary value</div></div>
-              <div class="tools"><button class="mini-btn" id="rfmDl" title="Download every customer with RFM scores and segment"><span data-ic="download" data-sz="13"></span>Segments CSV</button><div class="vw" data-tv="rfmBar"></div></div></div>
+              <div class="tools"><button class="mini-btn" id="rfmDl" title="Download every customer with RFM scores and segment"><span data-ic="download" data-sz="13"></span>Segments CSV</button><div class="vw" data-tv="rfmBar" data-views="bar donut table"></div></div></div>
             <div class="chart"><canvas id="rfmBar" role="img" aria-label="Customers per RFM segment bar chart"></canvas></div>
           </div>
           <div data-need="cust" class="card span-5" style="--h:300px">
@@ -923,7 +954,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           </div>
           <div data-need="prod" class="card span-12" style="--h:320px">
             <div class="card-head"><div><h3>Pareto analysis (ABC classification)</h3><div class="cap" id="paretoCap">Revenue concentration by product</div></div>
-              <div class="tools"><div class="legend-row"><span><i style="background:var(--s1)"></i>A</span><span><i style="background:var(--s1);opacity:.5"></i>B</span><span><i style="background:var(--s1);opacity:.22"></i>C</span><span><i class="line" style="background:var(--s2)"></i>Cumulative share</span></div><div class="vw" data-tv="pareto"></div></div></div>
+              <div class="tools"><div class="legend-row"><span><i style="background:var(--s1)"></i>A</span><span><i style="background:var(--s1);opacity:.5"></i>B</span><span><i style="background:var(--s1);opacity:.22"></i>C</span><span><i class="line" style="background:var(--s2)"></i>Cumulative share</span></div><div class="vw" data-tv="pareto" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="pareto" role="img" aria-label="Pareto chart of product revenue with cumulative share"></canvas></div>
           </div>
         </div>
@@ -936,7 +967,13 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
           <div class="card span-12">
             <div class="dt-bar">
               <label class="dd-search dt-search"><span data-ic="search" data-sz="15"></span><input type="text" id="dtSearch" placeholder="Search all columns…" aria-label="Search the data table"></label>
-              <span class="dt-info" id="dtInfo"></span>
+              <div class="dt-right"><span class="dt-info" id="dtInfo"></span>
+                <div class="dt-colwrap"><button type="button" class="btn" id="dtColsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dtColsPanel"><span data-ic="cols" data-sz="15"></span>Columns <span class="cnt" id="dtColsCnt"></span></button>
+                  <div class="dt-cols" id="dtColsPanel" role="dialog" aria-label="Choose table columns" hidden>
+                    <div class="dt-cols-head"><b>Show columns</b><span><button type="button" class="link" data-act="all">Show all</button><button type="button" class="link" data-act="default">Default</button></span></div>
+                    <div class="dt-cols-list" id="dtColsList"></div>
+                  </div></div>
+              </div>
             </div>
             <div class="dt-wrap"><table class="tbl dt" id="dataTbl"></table></div>
             <div class="dt-foot">
@@ -1047,6 +1084,13 @@ const short=(v,d)=>scaleFmt(v,d==null?2:d,d==null?1:d,false);
 const axisMoney=v=>scaleFmt(v,1,1,true);
 const pct=(v,d=1)=>(isFinite(v)?v:0).toFixed(d)+'%';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* One rule for long names everywhere: cut with an ellipsis (full name in the tooltip / title). */
+const LBL=22,LBL_V=12;
+const clip=(s,n=LBL)=>{s=String(s);return s.length>n?s.slice(0,n-1).trimEnd()+'…':s;};
+/* Vertical bars: wrap on spaces onto two lines, ellipsis on the second. */
+function wrap2(s,n=LBL_V){s=String(s);if(s.length<=n)return s;const w=s.split(' ');let a='',i=0;
+  while(i<w.length&&(a+(a?' ':'')+w[i]).length<=n){a+=(a?' ':'')+w[i];i++;}
+  return a?[a,clip(w.slice(i).join(' '),n)]:clip(s,n);}
 
 /* ---------------- lookups (rebuilt on every import) ---------------- */
 let N=0,YEARS=[],Y0=0,YN=0,subCat=[],subCats=[];
@@ -1133,8 +1177,22 @@ Chart.register({id:'drill',afterEvent(c,args){
   const sl=$(DIMS[dim][0]);sl.value=String(code);sl.dispatchEvent(new Event('change'));
   toast('info','Filtered to '+esc(label),'Clicked in the chart. Use Reset to clear.',3500);
 }});
+const CTYPE={},lastCfg={};          /* Line/Bar choice for time-series cards; last config to redraw on switch */
+function clearTip(c){if(c.tooltip&&c.tooltip.getActiveElements().length){c.tooltip.setActiveElements([],{x:0,y:0});c.setActiveElements([]);return true;}return false;}
+/* Same data, other chart type (time series only): solid bars <-> lines. */
+function retype(cfg,t){
+  const col=ds=>ds._col||(typeof ds.borderColor==='string'?ds.borderColor:typeof ds.backgroundColor==='string'?ds.backgroundColor:K.s[0]);
+  const datasets=cfg.data.datasets.map(ds=>{const c=col(ds),b={label:ds.label,data:ds.data,_col:c};
+    return t==='bar'?{...b,backgroundColor:c,borderRadius:3,maxBarThickness:26,categoryPercentage:.75,barPercentage:.9}
+      :{...b,borderColor:c,backgroundColor:c,borderWidth:2,tension:.3,pointRadius:2.5,pointHoverRadius:5,pointHoverBorderColor:K.surface,pointHoverBorderWidth:2,fill:false};});
+  return {...cfg,type:t,data:{...cfg.data,datasets}};
+}
 function upsert(id,cfg){
-  if(charts[id]){charts[id].data=cfg.data;charts[id].options=cfg.options;charts[id].update();}
+  lastCfg[id]=cfg;
+  if(CTYPE[id]&&CTYPE[id]!==cfg.type)cfg=retype(cfg,CTYPE[id]);
+  if(charts[id]&&charts[id].config.type!==cfg.type){charts[id].destroy();delete charts[id];}
+  /* a tooltip left open from the previous data would stay on screen with stale values */
+  if(charts[id]){clearTip(charts[id]);charts[id].data=cfg.data;charts[id].options=cfg.options;charts[id].update();}
   else charts[id]=new Chart($(id),cfg);
 }
 const gridAxis=(extra={})=>({grid:{color:K.grid,drawTicks:false},border:{display:false},ticks:{padding:8,color:K.text2,...(extra.ticks||{})},...extra.rest});
@@ -1148,7 +1206,12 @@ function tableHTML(t){
 }
 /* pies[id] = {items:[{l,v,c?}], center, fmt, fmtC?, ordered?, unit?} — the same numbers the graph shows */
 const pies={};
-const VIEWS=[['graph','chart','Graph'],['table','table','Table'],['pie','pie','Pie chart']];
+/* Each card lists the views that suit its data (data-views):
+   time series: line bar table · part-of-whole: bar donut table (donut only with 2–7 slices)
+   ranked lists / bands: bar table · scatter, waterfall: graph table */
+const VIEW_DEF={line:['trend','Line'],bar:['chart','Bar'],donut:['pie','Donut'],table:['table','Table']};
+const MAX_SLICES=7;
+let catSlices=0;
 const pieColor=k=>k<8?K.s[k]:hexA(K.s[k%8],.55);
 function drawPie(id,card){
   const wrap=card.querySelector('.pv-wrap'),cv=wrap.querySelector('canvas'),lg=wrap.querySelector('.pie-legend'),cen=wrap.querySelector('.pie-center');
@@ -1179,25 +1242,37 @@ function drawPie(id,card){
   lg.innerHTML=items.map((o,k)=>`<div class="pl-row" data-k="${k}"><i style="background:${o.col}"></i><span class="n" title="${esc(o.l)}">${esc(o.l)}</span>
     <span class="v">${(P.fmtC||short)(o.v)}</span><span class="s">${pct(o.v/tot*100,0)}</span></div>`).join('');
 }
+const donutCount=id=>id==='catPie'?catSlices:(pies[id]?pies[id].items.filter(o=>o.v>0).length:0);
 function refreshViews(only){
   (only?[only]:document.querySelectorAll('.card[data-view]')).forEach(card=>{
-    const id=card.querySelector('.vw').dataset.tv,v=card.dataset.view;
+    const vw=card.querySelector('.vw'),id=vw.dataset.tv,db=vw.querySelector('[data-v="donut"]');
+    /* slice counts are current only after a full render (no "only"): check the donut then */
+    if(db&&DATA&&!only){const n=donutCount(id),ok=n>=2&&n<=MAX_SLICES;db.hidden=!ok;
+      db.title=ok?'Show as donut chart':'Donut needs 2–'+MAX_SLICES+' slices';
+      if(!ok&&card.dataset.view==='donut'){setCardView(card,vw.dataset.views.split(' ')[0]);return;}}
+    const v=card.dataset.view;
     if(v==='table'){const t=tables[id];card.querySelector('.tv-wrap').innerHTML=t?tableHTML(t):'<div class="cap">No data</div>';}
-    else if(v==='pie'&&!card.querySelector('.pv-own'))drawPie(id,card);
+    else if(v==='donut'&&!card.querySelector('.pv-own'))drawPie(id,card);
   });
 }
 const refreshTables=()=>refreshViews();
 function setCardView(card,v){
+  const vw=card.querySelector('.vw'),id=vw.dataset.tv,views=vw.dataset.views.split(' ');
+  if(!views.includes(v))v=views[0];
   card.dataset.view=v;
-  card.querySelectorAll('.vw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  vw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  if(DATA)hideTips();
+  if((v==='line'||v==='bar')&&views.includes('line')&&views.includes('bar')&&CTYPE[id]!==v){CTYPE[id]=v;if(lastCfg[id])upsert(id,lastCfg[id]);}
   if(DATA)refreshViews(card);
 }
 document.querySelectorAll('.vw[data-tv]').forEach(vw=>{
-  const id=vw.dataset.tv,card=vw.closest('.card');
+  const id=vw.dataset.tv,card=vw.closest('.card'),views=(vw.dataset.views||'graph table').split(' ');
+  vw.dataset.views=views.join(' ');
   vw.className='seg vw';vw.setAttribute('role','group');vw.setAttribute('aria-label','Chart view');
-  vw.innerHTML=VIEWS.map(([v,icn,lab])=>`<button type="button" data-v="${v}" title="Show as ${lab.toLowerCase()}">${ic(icn,13)}<span>${lab}</span></button>`).join('');
+  vw.innerHTML=views.map(v=>{const [icn,lab]=v==='graph'?['chart',vw.dataset.glabel||'Chart']:VIEW_DEF[v];
+    return `<button type="button" data-v="${v}" title="Show as ${v==='table'?'a table':lab.toLowerCase()+' chart'}">${ic(icn,13)}<span>${lab}</span></button>`;}).join('');
   if(!card.querySelector('.tv-wrap'))card.insertAdjacentHTML('beforeend',`<div class="tv-wrap" data-for="${id}"></div>`);
-  if(!card.querySelector('.pv-wrap'))card.insertAdjacentHTML('beforeend',`<div class="pie-wrap pv-wrap" data-for="${id}"><div class="pie-box"><canvas role="img" aria-label="Pie chart view"></canvas><div class="pie-center"></div></div><div class="pie-legend"></div></div>`);
+  if(views.includes('donut')&&!card.querySelector('.pv-wrap'))card.insertAdjacentHTML('beforeend',`<div class="pie-wrap pv-wrap" data-for="${id}"><div class="pie-box"><canvas role="img" aria-label="Pie chart view"></canvas><div class="pie-center"></div></div><div class="pie-legend"></div></div>`);
   const lg=card.querySelector('.pv-wrap:not(.pv-own) .pie-legend');
   if(lg){
     lg.addEventListener('mouseover',e=>{const r=e.target.closest('.pl-row'),c=charts[lg.dataset.chart];if(!r||!c)return;const k=+r.dataset.k;
@@ -1207,7 +1282,7 @@ document.querySelectorAll('.vw[data-tv]').forEach(vw=>{
       lg.classList.remove('dim');lg.querySelectorAll('.pl-row').forEach(x=>x.classList.remove('hl'));});
   }
   vw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCardView(card,b.dataset.v);});
-  setCardView(card,card.dataset.default||'graph');
+  setCardView(card,vw.dataset.default||views[0]);
 });
 
 /* ---------------- HTML tooltip (heatmap / bars) ---------------- */
@@ -1222,7 +1297,16 @@ document.addEventListener('mousemove',e=>{
   if(y+h>innerHeight-8)y=e.clientY-h-14;
   tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('show');
 });
-document.addEventListener('scroll',()=>tip.classList.remove('show'),{passive:true});
+/* Chart.js only hides a tooltip on the next mouse event, so a tooltip could stay on screen after scrolling,
+   switching view, changing a filter or leaving the window. Close every open tooltip on those events. */
+function hideTips(){
+  tip.classList.remove('show');
+  for(const k in charts){const c=charts[k];if(clearTip(c))c.update('none');}
+}
+let tipRaf=0;
+window.addEventListener('scroll',()=>{tip.classList.remove('show');if(!tipRaf)tipRaf=requestAnimationFrame(()=>{tipRaf=0;hideTips();});},{passive:true,capture:true});
+window.addEventListener('blur',hideTips);
+document.documentElement.addEventListener('mouseleave',hideTips);
 
 /* ---------------- filters ---------------- */
 const state={year:'All',src:'All',mon:'All',cat:'All',sub:'All',prod:'All',state:'All',gender:'All',pay:'All'};
@@ -1401,12 +1485,14 @@ function renderKPIs(idx,years,m){
     H.profit&&{lab:'Total profit',ico:'trend',val:short(profit),d:a&&b?deltaPill(a.p,b.p):'',sp:m.p},
     {lab:H.order?'Orders':'Orders (rows)',ico:'receipt',val:nf.format(orders),d:a&&b?deltaPill(a.o,b.o):'',sp:m.o},
     H.cust&&{lab:'Customers',ico:'users',val:nf.format(custCount(custs)),d:a&&b?deltaPill(a.c,b.c):'',sp:m.c},
-    {lab:'Avg order value',ico:'cart',val:money(aov),d:a&&b?deltaPill(a.aov,b.aov):'',sp:mAov},
-    H.profit&&{lab:'Profit margin',ico:'percent',val:pct(margin),d:a&&b?deltaPill(a.mg,b.mg,true):'',sp:mMg}
+    {lab:'Avg order value',ico:'cart',val:money(aov),d:a&&b?deltaPill(a.aov,b.aov):'',sp:mAov,
+      tip:`<b>Avg order value</b><br>Total sales ÷ number of orders<br>${money(sales)} ÷ ${nf.format(orders)} = ${money(aov)}`},
+    H.profit&&{lab:'Profit margin',ico:'percent',val:pct(margin),d:a&&b?deltaPill(a.mg,b.mg,true):'',sp:mMg,
+      tip:`<b>Profit margin</b><br>Total profit ÷ total sales × 100<br>${money(profit)} ÷ ${money(sales)} = ${pct(margin)}`}
   ].filter(Boolean);
   $('kpis').innerHTML=cards.map(k=>`
     <div class="kpi">
-      <div class="top"><span class="lab">${k.lab}</span><span class="ico">${ic(k.ico,15)}</span></div>
+      <div class="top"><span class="lab${k.tip?' has-formula':''}"${k.tip?` data-tip="${esc(k.tip)}" tabindex="0"`:''}>${k.lab}</span><span class="ico">${ic(k.ico,15)}</span></div>
       <div class="val">${k.val}</div>
       <div class="delta">${k.d?k.d+`<span>${cmp}</span>`:YEARS.length>1?'<span>No prior year to compare</span>':''}</div>
       <div class="spark">${sparkline(k.sp,K.accent)}</div>
@@ -1442,9 +1528,10 @@ function renderInsights(idx,m,catSales,discAvg){
     const bands=discAvg.filter(b=>b.n>0);
     if(bands.length>1&&H.disc&&H.profit){
       const f=bands[0],l=bands[bands.length-1],diff=l.avg-f.avg;
-      items.push({ico:'tag',k:'Discount effect',v:`${diff>=0?'+':''}${diff.toFixed(1)} pts margin`,d:`${l.label} discount vs ${f.label}`});
+      items.push({ico:'tag',k:'Discount effect',v:`${diff>=0?'+':''}${diff.toFixed(1)} pts margin`,d:`${l.label} discount vs ${f.label} · margin = profit ÷ sales`});
     }
   }
+  const n=items.length;$('insights').style.setProperty('--cols',n<=4?Math.max(n,1):3);   /* 6 → 3+3, 5 → 3+2, 4 → 4 */
   $('insights').innerHTML=items.map(it=>`
     <div class="insight"><span class="ico">${ic(it.ico,17)}</span>
       <div style="min-width:0"><div class="k">${esc(it.k)}</div><div class="v" title="${esc(it.v)}">${esc(it.v)}</div><div class="d">${it.d}</div></div></div>`).join('');
@@ -1461,22 +1548,18 @@ function renderTrend(m){
   if(HP)ds.push({label:'Profit',data:m.p,borderColor:K.s[1],borderWidth:2,tension:.35,pointRadius:0,pointHoverRadius:5,pointHoverBorderWidth:2,pointHoverBorderColor:K.surface,pointBackgroundColor:K.s[1],fill:false});
   upsert('trend',{type:'line',data:{labels:m.labels,datasets:ds},options:{interaction:{mode:'index',intersect:false},
     plugins:{crosshair:{enabled:true},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw),
-      footer:it=>{if(!HP)return '';const s=it[0]?.raw||0,p=it[1]?.raw||0;return s?'Margin: '+pct(p/s*100):'';}}}},
+      footer:it=>{if(!HP)return '';const s=it[0]?.raw||0,p=it[1]?.raw||0;return s?'Margin (profit ÷ sales): '+pct(p/s*100):'';}}}},
     scales:{y:gridAxis({ticks:{callback:axisMoney},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxTicksLimit:12,maxRotation:0,autoSkipPadding:12}})}}});
   tables.trend=HP?{head:['Month','Sales','Profit','Margin','Orders'],rows:m.labels.map((l,i)=>[l,money(m.s[i]),money(m.p[i]),m.s[i]?pct(m.p[i]/m.s[i]*100):'—',nf.format(m.o[i])])}
                  :{head:['Month','Sales','Orders'],rows:m.labels.map((l,i)=>[l,money(m.s[i]),nf.format(m.o[i])])};
-  if(state.year==='All'&&YEARS.length>1){const by=new Map();m.s.forEach((v,i)=>{const y=Y0+Math.floor((m.w.start+i)/12);by.set(y,(by.get(y)||0)+v);});
-    pies.trend={center:'Sales by year',fmt:money,ordered:true,unit:'years',items:[...by].map(([y,v])=>({l:String(y),v}))};}
-  else pies.trend={center:'Sales by month',fmt:money,ordered:true,unit:'months',items:m.labels.map((l,i)=>({l,v:m.s[i]}))};
 }
 function renderYearly(){
   if(!DATA.has.years2)return;
   const HP=DATA.has.profit,ys=YEARS,Y=cur.years,s=ys.map(y=>Y[y]?Y[y].s:0),p=ys.map(y=>Y[y]?Y[y].p:0),os=ys.map(y=>Y[y]?Y[y].o:new Set());
   const on=y=>state.year==='All'||+state.year===y,shade=c=>ys.map(y=>on(y)?c:hexA(c,.3));
-  const ds=[{label:'Sales',data:s,backgroundColor:shade(K.s[0]),borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9}];
-  if(HP)ds.push({label:'Profit',data:p,backgroundColor:shade(K.s[1]),borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9});
+  const ds=[{label:'Sales',data:s,backgroundColor:shade(K.s[0]),_col:K.s[0],borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9}];
+  if(HP)ds.push({label:'Profit',data:p,backgroundColor:shade(K.s[1]),_col:K.s[1],borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9});
   $('yearCap').textContent=(HP?'Sales and profit per year':'Sales per year')+(state.year!=='All'?' · '+state.year+' highlighted':'');
-  pies.yearBar={center:'Sales by year',fmt:money,ordered:true,unit:'years',items:ys.map((y,k)=>({l:String(y),v:s[k]}))};
   upsert('yearBar',{type:'bar',data:{labels:ys.map(String),datasets:ds},
     options:{interaction:{mode:'index',intersect:false},plugins:{legend:{display:HP,position:'top',align:'end',labels:{usePointStyle:true,boxWidth:8,color:K.text2}},
       tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw)}}},
@@ -1488,20 +1571,18 @@ function hbar(id,labels,values,color,fmtTable){
   upsert(id,{type:'bar',data:{labels,datasets:[{data:values,backgroundColor:color,hoverBackgroundColor:Array.isArray(color)?color:hexA(color.startsWith('#')?color:K.accent,.8),borderRadius:4,maxBarThickness:16,categoryPercentage:.78,barPercentage:.9}]},
     options:{indexAxis:'y',layout:{padding:{right:56}},
       plugins:{endLabels:{enabled:true,fmt:v=>short(v)},tooltip:{displayColors:false,callbacks:{label:c=>money(c.raw)}}},
-      scales:{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){const l=this.getLabelForValue(v);return l.length>22?l.slice(0,21)+'…':l;}},rest:{border:{display:false}}})}}});
+      scales:{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v));}},rest:{border:{display:false}}})}}});
 }
 function renderSub(idx){
   const t=groupSum(idx,'sub','sales',DATA.subs.length),tot=t.reduce((a,b)=>a+b,0);
   const top=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
   hbar('subBar',top.map(d=>DATA.subs[d.i]),top.map(d=>d.v),K.s[0]);
-  pies.subBar={center:'Total revenue',fmt:money,unit:'sub-categories',items:t.map((v,i)=>({l:DATA.subs[i],v}))};
   tables.subBar={head:['Sub-category','Category','Revenue','Share'],rows:top.map(d=>[DATA.subs[d.i],[...subCats[d.i]].map(c=>DATA.cats[c]).join(', '),money(d.v),pct(d.v/tot*100)])};
 }
 function renderProd(idx){
   const t=groupSum(idx,'prod','sales',DATA.prodNames.length),q=groupSum(idx,'prod','qty',DATA.prodNames.length);
   const top=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
   hbar('prodBar',top.map(d=>DATA.prodNames[d.i]),top.map(d=>d.v),K.s[0]);
-  pies.prodBar={center:'Total revenue',fmt:money,unit:'products',items:t.map((v,i)=>({l:DATA.prodNames[i],v}))};
   tables.prodBar={head:['Product','Revenue','Units'],rows:top.map(d=>[DATA.prodNames[d.i],money(d.v),nf.format(q[d.i])])};
 }
 function renderState(idx){
@@ -1509,7 +1590,6 @@ function renderState(idx){
   const all=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v),top=all.slice(0,15);
   $('stateCap').textContent=all.length>15?`Top 15 of ${all.length}, ranked by revenue`:`All ${all.length}, ranked by revenue`;
   hbar('stateBar',top.map(d=>DATA.states[d.i]),top.map(d=>d.v),K.s[0]);
-  pies.stateBar={center:'Total revenue',fmt:money,unit:'regions',items:t.map((v,i)=>({l:DATA.states[i],v}))};
   tables.stateBar={head:[DATA.labels.state,'Revenue','Profit','Margin','Orders'],rows:all.map(d=>[DATA.states[d.i],money(d.v),money(p[d.i]),pct(p[d.i]/d.v*100),nf.format(o[d.i])])};
 }
 function renderAge(idx){
@@ -1523,19 +1603,21 @@ function renderAge(idx){
   pies.ageBar={center:'Total revenue',fmt:money,ordered:true,unit:'age groups',items:order.map((a,i)=>({l:a,v:vals[i]}))};
   tables.ageBar={head:['Age group','Revenue','Share','Orders'],rows:order.map((a,i)=>[a,money(vals[i]),tot?pct(vals[i]/tot*100):'—',nf.format(cnt[i])])};
 }
+/* Margin per band is weighted: total profit ÷ total sales × 100 (the same formula as the KPI).
+   Before Phase 2 it was the simple average of each order's margin, which lets small orders count
+   as much as large ones and reads 1–3 points lower. */
 function discBands(idx){
   const B=[['0%',0,0],['1–10%',1,10],['11–20%',11,20],['21–30%',21,30],['31%+',31,100]];
-  const sum=new Array(B.length).fill(0),n=new Array(B.length).fill(0),sl=new Array(B.length).fill(0);
-  for(const i of idx){const d=DATA.disc[i];let b=0;while(b<B.length-1&&d>B[b][2])b++;sl[b]+=DATA.sales[i];if(DATA.sales[i]){sum[b]+=DATA.profit[i]/DATA.sales[i]*100;n[b]++;}}
-  return B.map((b,k)=>({label:b[0],avg:n[k]?sum[k]/n[k]:0,n:n[k],s:sl[k]}));
+  const pr=new Array(B.length).fill(0),n=new Array(B.length).fill(0),sl=new Array(B.length).fill(0);
+  for(const i of idx){const d=DATA.disc[i];let b=0;while(b<B.length-1&&d>B[b][2])b++;sl[b]+=DATA.sales[i];pr[b]+=DATA.profit[i];n[b]++;}
+  return B.map((b,k)=>({label:b[0],avg:sl[k]?pr[k]/sl[k]*100:0,n:n[k],s:sl[k],p:pr[k]}));
 }
 function renderDisc(bands){
   upsert('discBar',{type:'bar',data:{labels:bands.map(b=>b.label),datasets:[{data:bands.map(b=>b.avg),backgroundColor:bands.map(b=>b.avg>=0?K.s[0]:K.neg),borderRadius:4,maxBarThickness:52,categoryPercentage:.7}]},
-    options:{layout:{padding:{top:22}},plugins:{endLabels:{enabled:true,fmt:v=>v.toFixed(1)+'%'},tooltip:{displayColors:false,callbacks:{title:c=>'Discount '+c[0].label,label:c=>'Avg margin '+c.raw.toFixed(1)+'% · '+nf.format(bands[c.dataIndex].n)+' orders'}}},
+    options:{layout:{padding:{top:22}},plugins:{endLabels:{enabled:true,fmt:v=>v.toFixed(1)+'%'},tooltip:{displayColors:false,callbacks:{title:c=>'Discount '+c[0].label,
+      label:c=>{const b=bands[c.dataIndex];return ['Margin '+pct(b.avg)+' = profit ÷ sales','Profit '+money(b.p)+' ÷ sales '+money(b.s),nf.format(b.n)+' orders'];}}}},
       scales:{y:gridAxis({ticks:{callback:v=>v+'%',maxTicksLimit:6}}),x:plainAxis()}}});
-  pies.discBar={center:'Orders',fmt:v=>nf.format(v)+' orders',fmtC:v=>nf.format(v),ordered:true,unit:'discount bands',items:bands.map(b=>({l:'Discount '+b.label,v:b.n}))};
-  pies.scatter={center:'Sales by discount',fmt:money,ordered:true,unit:'discount bands',items:bands.map(b=>({l:'Discount '+b.label,v:b.s}))};
-  tables.discBar={head:['Discount band','Avg margin','Orders'],rows:bands.map(b=>[b.label,b.n?pct(b.avg):'—',nf.format(b.n)])};
+  tables.discBar={head:['Discount band','Sales','Profit','Margin (profit ÷ sales)','Orders'],rows:bands.map(b=>[b.label,money(b.s),money(b.p),b.s?pct(b.avg):'—',nf.format(b.n)])};
 }
 function renderWaterfall(idx){
   const t=groupSum(idx,'cat','profit',DATA.cats.length);
@@ -1547,25 +1629,26 @@ function renderWaterfall(idx){
   const labels=order.map(o=>o.l).concat(['Total']);
   upsert('waterfall',{type:'bar',data:{labels,datasets:[{data:bars,backgroundColor:cols,borderRadius:4,borderSkipped:false,maxBarThickness:52,categoryPercentage:.72}]},
     options:{layout:{padding:{top:22}},plugins:{endLabels:{enabled:true,fmt:v=>short(v)},tooltip:{displayColors:false,callbacks:{label:c=>{const v=c.raw[1]-c.raw[0];return (c.label==='Total'?'Total profit: ':'Adds ')+money(v)+(cum&&c.label!=='Total'?' ('+pct(v/cum*100)+')':'');}}}},
-      scales:{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxRotation:0,autoSkip:false,callback(v){const l=this.getLabelForValue(v);return l.length>11?l.split(' ')[0]:l;}}})}}});
-  pies.waterfall={center:'Profit by category',fmt:money,unit:'categories',items:t.map((v,i)=>({l:DATA.cats[i],v,c:catColor(i)}))};
+      scales:{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxRotation:0,autoSkip:false,callback(v){return wrap2(this.getLabelForValue(v));}}})}}});
   tables.waterfall={head:['Category','Profit','Running total'],rows:(()=>{let r=0;return order.map(o=>{r+=o.v;return [o.l,money(o.v),money(r)];}).concat([['Total',money(cum),'']]);})()};
 }
 function renderScatter(idx){
   const step=Math.max(1,Math.floor(idx.length/1400)),pts=[];
-  const sum=new Array(101).fill(0),n=new Array(101).fill(0);let maxD=0;
-  for(const i of idx){if(!DATA.sales[i])continue;const d=DATA.disc[i],m=DATA.profit[i]/DATA.sales[i]*100;sum[d]+=m;n[d]++;if(d>maxD)maxD=d;}
+  /* the line is weighted per discount level: total profit ÷ total sales (dots stay per order) */
+  const ps=new Array(101).fill(0),ss=new Array(101).fill(0),n=new Array(101).fill(0);let maxD=0;
+  for(const i of idx){if(!DATA.sales[i])continue;const d=DATA.disc[i];ps[d]+=DATA.profit[i];ss[d]+=DATA.sales[i];n[d]++;if(d>maxD)maxD=d;}
   for(let k=0;k<idx.length;k+=step){const i=idx[k];if(!DATA.sales[i])continue;pts.push({x:DATA.disc[i]+(Math.random()-.5)*.6,y:DATA.profit[i]/DATA.sales[i]*100});}
-  const avg=[];for(let d=0;d<=100;d++)if(n[d])avg.push({x:d,y:sum[d]/n[d]});
+  const avg=[];for(let d=0;d<=100;d++)if(n[d]&&ss[d])avg.push({x:d,y:ps[d]/ss[d]*100});
   const stp=maxD>50?10:5;
   upsert('scatter',{type:'scatter',data:{datasets:[
     {label:'Order',data:pts,backgroundColor:hexA(K.s[0],.28),pointRadius:3,pointHoverRadius:5,order:2},
-    {type:'line',label:'Average margin',data:avg,borderColor:K.s[1],borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:K.s[1],tension:.3,order:1}
+    {type:'line',label:'Margin',data:avg,borderColor:K.s[1],borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:K.s[1],tension:.3,order:1}
   ]},options:{interaction:{mode:'nearest',intersect:false},
-    plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+c.raw.y.toFixed(1)+'% margin at '+Math.round(c.raw.x)+'% discount'}}},
+    plugins:{tooltip:{callbacks:{label:c=>c.dataset.type==='line'?' Margin at '+c.raw.x+'% discount: '+c.raw.y.toFixed(1)+'% (profit ÷ sales of '+nf.format(n[c.raw.x])+' orders)'
+      :' Order: '+c.raw.y.toFixed(1)+'% margin at '+Math.round(c.raw.x)+'% discount'}}},
     scales:{x:{type:'linear',min:-1,max:Math.max(10,maxD)+1,...gridAxis({ticks:{callback:v=>v>=0&&v%stp===0?v+'%':'',stepSize:stp}}),title:{display:true,text:'Discount',color:K.text3}},
             y:{...gridAxis({ticks:{callback:v=>v+'%'}}),title:{display:true,text:'Profit margin',color:K.text3}}}}});
-  tables.scatter={head:['Discount','Avg margin','Orders'],rows:avg.map(a=>[a.x+'%',pct(a.y),nf.format(n[a.x])])};
+  tables.scatter={head:['Discount','Sales','Profit','Margin (profit ÷ sales)','Orders'],rows:avg.map(a=>[a.x+'%',money(ss[a.x]),money(ps[a.x]),pct(a.y),nf.format(n[a.x])])};
 }
 
 /* ---------------- HTML visuals ---------------- */
@@ -1573,7 +1656,7 @@ function barList(el,rows){
   const max=Math.max(...rows.map(r=>r.v),1);
   $(el).innerHTML=rows.map(r=>`
     <div class="bl-row" data-tip="${esc(r.tip)}">
-      <div class="name">${r.color?`<span class="dot" style="background:${r.color}"></span>`:''}<em>${esc(r.l)}</em></div>
+      <div class="name">${r.color?`<span class="dot" style="background:${r.color}"></span>`:''}<em title="${esc(r.l)}">${esc(r.l)}</em></div>
       <div class="amt">${r.fmt}<small>${r.share}</small></div>
       <div class="track"><i style="width:${(r.v/max*100).toFixed(2)}%;background:${r.color||K.s[0]}"></i></div>
     </div>`).join('')||'<div class="cap">No data</div>';
@@ -1582,7 +1665,7 @@ function renderCatList(catSales,idx){
   const tot=catSales.reduce((a,b)=>a+b,0),p=groupSum(idx,'cat','profit',DATA.cats.length);
   const rows=catSales.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).map(d=>({
     v:d.v,l:DATA.cats[d.i],color:catColor(d.i),fmt:short(d.v),share:tot?pct(d.v/tot*100):'—',
-    tip:`<b>${esc(DATA.cats[d.i])}</b><br>Revenue ${money(d.v)}<br>Profit ${money(p[d.i])} · margin ${d.v?pct(p[d.i]/d.v*100):'—'}`}));
+    tip:`<b>${esc(DATA.cats[d.i])}</b><br>Revenue ${money(d.v)}<br>Profit ${money(p[d.i])} · margin ${d.v?pct(p[d.i]/d.v*100):'—'} (profit ÷ sales)`}));
   barList('catList',rows);
 }
 function renderPay(idx){
@@ -1623,7 +1706,7 @@ function squarify(items,W,H){
 function renderCatPie(idx){
   const t=groupSum(idx,'cat','sales',DATA.cats.length),p=groupSum(idx,'cat','profit',DATA.cats.length),tot=t.reduce((a,b)=>a+b,0);
   let items=t.map((v,i)=>({v,pr:p[i],l:DATA.cats[i],c:catColor(i)})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);
-  const nCats=items.length;
+  const nCats=items.length;catSlices=nCats;
   if(items.length>8){const rest=items.slice(7);items=items.slice(0,7).concat([{v:rest.reduce((a,b)=>a+b.v,0),pr:rest.reduce((a,b)=>a+b.pr,0),l:'Other ('+rest.length+')',c:K.text3}]);}
   tables.catPie={head:['Category','Revenue','Share','Profit','Margin'],rows:t.map((v,i)=>({v,i})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v).map(o=>[DATA.cats[o.i],money(o.v),pct(o.v/tot*100),money(p[o.i]),pct(p[o.i]/o.v*100)])};
   {const full=t.map((v,i)=>({v,i})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);hbar('catBar',full.map(o=>DATA.cats[o.i]),full.map(o=>o.v),full.map(o=>catColor(o.i)));}
@@ -1635,7 +1718,7 @@ function renderCatPie(idx){
       plugins:{tooltip:{callbacks:{label:c=>{const o=items[c.dataIndex];return [' '+money(o.v)+' · '+pct(o.v/tot*100)].concat(DATA.has.profit?[' Profit '+money(o.pr)+' · margin '+pct(o.pr/o.v*100)]:[]);}}}},
       onHover:(e,els)=>highlightLegend(els.length?els[0].index:-1)}});
   $('pieLegend').innerHTML=items.map((o,k)=>`
-    <div class="pl-row" data-k="${k}"><i style="background:${o.c}"></i><span class="n">${esc(o.l)}</span>
+    <div class="pl-row" data-k="${k}"><i style="background:${o.c}"></i><span class="n" title="${esc(o.l)}">${esc(o.l)}</span>
       <span class="v">${short(o.v)}</span><span class="s">${pct(o.v/tot*100,0)}</span></div>`).join('')||'<div class="cap">No data</div>';
 }
 function highlightLegend(k){
@@ -1655,7 +1738,7 @@ function renderHeat(idx){
   for(const i of idx){const k=pos.get(DATA.cat[i]);if(k!==undefined)g[DATA.month[i]-1][k]+=DATA.sales[i];}
   const flat=g.flat(),max=Math.max(...flat,1),min=flat.length?Math.min(...flat):0;
   const el=$('heat');el.style.gridTemplateColumns=`36px repeat(${Math.max(nc,1)},minmax(0,1fr))`;
-  let h='<div></div>'+cats.map(c=>`<div class="hl hh" title="${esc(DATA.cats[c])}">${esc(DATA.cats[c].split(' ')[0])}</div>`).join('');
+  let h='<div></div>'+cats.map(c=>`<div class="hl hh" title="${esc(DATA.cats[c])}"><span>${esc(DATA.cats[c])}</span></div>`).join('');
   for(let mo=0;mo<12;mo++){
     h+=`<div class="hl">${MONTHS[mo]}</div>`;
     for(let k=0;k<nc;k++){const v=g[mo][k],t=Math.pow(v/max,.85);
@@ -1667,7 +1750,7 @@ function renderShip(idx){
   const o=groupCount(idx,'ship',DATA.ships.length),s=groupSum(idx,'ship','sales',DATA.ships.length),p=groupSum(idx,'ship','profit',DATA.ships.length);
   const mo=Math.max(...o,1),ms=Math.max(...s,1),tot=countOrders(idx)||1;
   const rows=o.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
-  $('shipTbl').innerHTML='<thead><tr><th>Mode</th><th style="width:30%">Orders</th><th style="width:30%">Revenue</th><th class="num">Avg order</th><th class="num">Margin</th></tr></thead><tbody>'+
+  $('shipTbl').innerHTML='<thead><tr><th>Mode</th><th style="width:30%">Orders</th><th style="width:30%">Revenue</th><th class="num">Avg order</th><th class="num"><span class="has-formula" data-tip="&lt;b&gt;Margin&lt;/b&gt;&lt;br&gt;Total profit ÷ total sales × 100 for the mode">Margin</span></th></tr></thead><tbody>'+
     rows.map(({v,i})=>`<tr><td><b>${esc(DATA.ships[i])}</b><div class="cap" style="font-size:11.5px;color:var(--text-3)">${pct(v/tot*100)} of orders</div></td>
       <td><div class="barcell"><div class="minibar"><i style="width:${(v/mo*100).toFixed(1)}%"></i></div><b>${nf.format(v)}</b></div></td>
       <td><div class="barcell"><div class="minibar"><i style="width:${(s[i]/ms*100).toFixed(1)}%"></i></div><b>${short(s[i])}</b></div></td>
@@ -1743,7 +1826,6 @@ function renderForecast(){
     row('Backtest accuracy',mape!=null?`${Math.max(0,100-mape).toFixed(1)}% <span style="font-weight:500;color:var(--text-3)">(MAPE ${mape.toFixed(1)}%)</span>`:'needs 18+ months')+
     `<div class="fc-note">${anom.length?'Unusual months (2.2σ+ from the model): '+anom.slice(0,4).map(o=>`<b>${mlab(a+o.i)}</b> ${o.z>0?'above':'below'} expected`).join(', ')+'. ':'No unusual months detected. '}Backtest: the model is refit without the last ${H} months and scored on them.</div>`;
   tables.fcChart={head:['Month','Actual','Forecast','Low (95%)','High (95%)'],rows:y.map((v,i)=>[mlab(a+i),money(v),money(Math.max(0,M.fit(i))),'','']).concat(out.map((o,k)=>[mlab(b+1+k),'—',money(o.v),money(o.lo),money(o.hi)]))};
-  pies.fcChart={center:'Forecast, next 6 months',fmt:money,ordered:true,unit:'months',items:out.map((o,k)=>({l:mlab(b+1+k),v:o.v}))};
   AN.fc={next,nextLabel:mlab(b+1),tot6,g,slope,mape,seasonal:M.seasonal,peak,low,anom:anom.map(o=>({l:mlab(a+o.i),z:o.z})),rows:out.map((o,k)=>({l:mlab(b+1+k),...o}))};
 }
 
@@ -1811,11 +1893,10 @@ function renderPareto(idx){
       plugins:{tooltip:{filter:it=>it.dataset.label!=='80% line',callbacks:{title:c=>c[0].label+' · class '+show[c[0].dataIndex].cls,label:c=>c.dataset.type==='line'?' Cumulative: '+pct(c.raw):' Revenue: '+money(c.raw)}}},
       scales:{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),
         y2:{position:'right',min:0,max:100,grid:{display:false},border:{display:false},ticks:{callback:v=>v+'%',stepSize:20,color:K.text2}},
-        x:plainAxis({ticks:{display:!many,maxRotation:0,autoSkip:true,callback(v){const l=this.getLabelForValue(v);return l.length>12?l.slice(0,11)+'…':l;}}})}}});
+        x:plainAxis({ticks:{display:!many,maxRotation:0,autoSkip:true,callback(v){return clip(this.getLabelForValue(v),LBL_V);}}})}}});
   const n=items.length;
   $('paretoCap').textContent=n?`${cnt.A} of ${n} products (${pct(cnt.A/n*100,0)}) generate ${pct(rev.A/tot*100,0)} of revenue · A ${cnt.A} · B ${cnt.B} · C ${cnt.C}`+(items.length>40?' · top 40 shown':''):'No product revenue in the current filter';
   tables.pareto={head:['Product','Revenue','Share','Cumulative','Class'],rows:items.map(o=>[DATA.prodNames[o.i],money(o.v),pct(o.v/tot*100),pct(o.cum),o.cls])};
-  pies.pareto={center:'Revenue by class',fmt:money,ordered:true,unit:'classes',items:['A','B','C'].map((k,j)=>({l:`Class ${k} (${cnt[k]} products)`,v:rev[k],c:[K.s[0],K.s[1],K.s[2]][j]}))};
   AN.pareto={cnt,rev,tot,n,top:items.slice(0,5)};
 }
 function renderAnalytics(idx){
@@ -1842,7 +1923,7 @@ function buildReportHTML(){
   if(H.prod){const p=top('prod',DATA.prodNames,1);if(p.length)F.push(`The best-selling product is <b>${S(p[0].l)}</b> at ${money(p[0].v)} (${pct(p[0].v/sales*100)} of sales).`);}
   if(H.state){const r=top('state',DATA.states,1);if(r.length)F.push(`<b>${S(r[0].l)}</b> is the top ${S(DATA.labels.state.toLowerCase())} with ${pct(r[0].v/sales*100)} of sales.`);}
   if(H.profit&&sales){F.push(`Overall profit margin is <b>${pct(profit/sales*100)}</b>.`);}
-  if(H.disc&&H.profit){const b=discBands(idx),lo=b[0],hi=b[b.length-1];if(lo.n&&hi.n){const d=hi.avg-lo.avg;F.push(`Orders with ${hi.label} discount average a ${pct(hi.avg)} margin versus ${pct(lo.avg)} at ${lo.label}: a <b>${Math.abs(d).toFixed(1)}-point</b> ${d<0?'drop':'gain'}.`);
+  if(H.disc&&H.profit){const b=discBands(idx),lo=b[0],hi=b[b.length-1];if(lo.n&&hi.n){const d=hi.avg-lo.avg;F.push(`Orders with ${hi.label} discount have a ${pct(hi.avg)} profit margin (total profit ÷ total sales) versus ${pct(lo.avg)} at ${lo.label}: a <b>${Math.abs(d).toFixed(1)}-point</b> ${d<0?'drop':'gain'}.`);
     if(d<-10)R.push(`Deep discounts destroy margin. Cap discounts around 20% or limit them to clearance stock.`);}}
   const fc=AN.fc;if(fc){F.push(`The forecast for <b>${fc.nextLabel}</b> is ${money(fc.next.v)} (95% range ${short(fc.next.lo)}–${short(fc.next.hi)}); the next six months total about ${money(fc.tot6)}`+(fc.g!=null?`, ${fc.g>=0?'up':'down'} ${Math.abs(fc.g).toFixed(1)}% on the same months a year earlier.`:'.'));
     if(fc.seasonal&&fc.peak>=0)R.push(`Demand peaks in ${MONTHS[fc.peak]} and is weakest in ${MONTHS[fc.low]}. Plan inventory and campaigns 4–6 weeks ahead of the peak.`);
@@ -1938,7 +2019,11 @@ function headerText(){
 function render(){
   const idx=cur.idx;
   $('rowcount').textContent=nf.format(countOrders(idx));
-  $('empty').classList.toggle('show',idx.length===0);
+  tip.classList.remove('show');
+  {const filtered=Object.keys(DIMS).some(k=>state[k]!=='All'),none=idx.length===0;
+   $('empty').classList.toggle('show',none);
+   if(none){$('emptyMsg').textContent=filtered?'No orders match this combination of filters.':'No orders in '+(state.year==='All'?'this file':state.year)+'.';
+     $('emptyReset').hidden=!filtered&&state.year===defaultYear();}}
   headerText();syncFilterUI();
   const m=monthly(idx),catSales=groupSum(idx,'cat','sales',DATA.cats.length),bands=discBands(idx),H=DATA.has;
   renderKPIs(idx,cur.years,m);renderInsights(idx,m,catSales,bands);
@@ -2131,7 +2216,13 @@ function buildModel(files){
     has:{cat:any('cat'),sub:any('sub'),prod:any('prod'),cust:any('cust'),state:any('state'),city:any('city'),gender:any('gender'),age:any('ageGroup')||any('age'),pay:any('pay'),ship:any('ship'),
       order:all('order'),profit:files.every(f=>f.map.profit!=null||f.map.cost!=null),disc:all('disc'),qty:all('qty')}};
   const numCol=U.map((_,c)=>{let seen=0;for(let k=0;k<keep.length&&seen<200;k++){const v=String(keep[k][c]??'').trim();if(!v)continue;seen++;if(!/^[\s$€£₹(+-]*[\d,]*\.?\d+(e[+-]?\d+)?\s*%?\)?$/i.test(v))return false;}return seen>0;});
-  RAW={headers:U,rows:keep,name:files.length>1?'companies':files[0].name,lc:null,numCol};
+  /* about 10 columns by default (the mapped key fields), the rest via the Columns picker */
+  const defCols=multi?[0]:[];
+  for(const k of ['order','date','cust','cat','sub','prod','state','qty','sales','profit','cost']){
+    if(defCols.length>=(multi?11:10))break;
+    const f=files.find(x=>x.map[k]!=null);if(!f)continue;const c=uIdx.get(f.headers[f.map[k]]);if(c!=null&&!defCols.includes(c))defCols.push(c);}
+  for(let c=0;c<U.length&&defCols.length<Math.min(U.length,multi?7:6);c++)if(!defCols.includes(c))defCols.push(c);
+  RAW={headers:U,rows:keep,name:files.length>1?'companies':files[0].name,lc:null,numCol,defCols};
   return stats;
 }
 
@@ -2253,7 +2344,7 @@ function rebuild(reset){
   initLookups();
   if(reset||(state.year!=='All'&&!YEARS.includes(+state.year)))state.year=defaultYear();
   if(reset||(cmp.year!=='All'&&!YEARS.includes(+cmp.year)))cmp.year=defaultYear();
-  if(reset)document.querySelectorAll('.card[data-view]').forEach(c=>setCardView(c,c.dataset.default||'graph'));
+  if(reset)document.querySelectorAll('.card[data-view]').forEach(c=>{const vw=c.querySelector('.vw');setCardView(c,vw.dataset.default||vw.dataset.views.split(' ')[0]);});
   applyAvailability();buildSelects();buildYear();
   cur=compute();render();
   if(view==='compare')renderCompare();
@@ -2405,21 +2496,17 @@ function renderCompare(){
   const mv=k=>cmp.metric==='sales'?MS[k].s:cmp.metric==='profit'?MS[k].p:MS[k].o.map(x=>x.size);
   const mfmt=cmp.metric==='orders'?(v=>nf.format(v)):money;
   $('cmpTrendCap').textContent=({sales:'Sales',profit:'Profit',orders:'Orders'})[cmp.metric]+' per month · '+(cmp.year==='All'?'all years':cmp.year);
-  upsert('cmpTrend',{type:'line',data:{labels,datasets:FILES.map((f,k)=>({label:f.label,data:mv(k),borderColor:col(k),backgroundColor:col(k),borderWidth:2,tension:.3,pointRadius:0,pointHoverRadius:5,pointHoverBorderColor:K.surface,pointHoverBorderWidth:2}))},
+  upsert('cmpTrend',{type:'line',data:{labels,datasets:FILES.map((f,k)=>({label:f.label,data:mv(k),_col:col(k),borderColor:col(k),backgroundColor:col(k),borderWidth:2,tension:.3,pointRadius:0,pointHoverRadius:5,pointHoverBorderColor:K.surface,pointHoverBorderWidth:2}))},
     options:{interaction:{mode:'index',intersect:false},plugins:{crosshair:{enabled:true},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+mfmt(c.raw)}}},
       scales:{y:gridAxis({ticks:{callback:cmp.metric==='orders'?(v=>nf.format(v)):axisMoney},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxTicksLimit:12,maxRotation:0,autoSkipPadding:12}})}}});
 
-  {const mname=({sales:'Sales',profit:'Profit',orders:'Orders'})[cmp.metric],tot=k=>mv(k).reduce((a,b)=>a+b,0);
-   tables.cmpTrend={head:['Month',...FILES.map(f=>f.label)],rows:labels.map((l,i)=>[l,...FILES.map((f,k)=>mfmt(mv(k)[i]))])};
-   pies.cmpTrend={center:mname+' by company',fmt:mfmt,fmtC:cmp.metric==='orders'?(v=>nf.format(v)):short,unit:'companies',items:FILES.map((f,k)=>({l:f.label,v:tot(k),c:col(k)}))};}
+  tables.cmpTrend={head:['Month',...FILES.map(f=>f.label)],rows:labels.map((l,i)=>[l,...FILES.map((f,k)=>mfmt(mv(k)[i]))])};
   /* yearly grouped bars */
   const yrs=[...new Set(DATA.year)].filter(y=>yF<0||y===yF).sort((a,b)=>a-b);
   $('cmpYearCard').classList.toggle('hide',yrs.length<1);
   const yv=(k,y)=>{const o=YS[k].get(y);if(!o)return 0;return cmp.metric==='sales'?o.s:cmp.metric==='profit'?o.p:o.o.size;};
   $('cmpYearCap').textContent=({sales:'Sales',profit:'Profit',orders:'Orders'})[cmp.metric]+' per year';
   tables.cmpYearly={head:['Year',...FILES.map(f=>f.label)],rows:yrs.map(y=>[String(y),...FILES.map((f,k)=>mfmt(yv(k,y)))])};
-  pies.cmpYearly={center:({sales:'Sales',profit:'Profit',orders:'Orders'})[cmp.metric]+' by company',fmt:mfmt,fmtC:cmp.metric==='orders'?(v=>nf.format(v)):short,unit:'companies',
-    items:FILES.map((f,k)=>({l:f.label,v:yrs.reduce((a,y)=>a+yv(k,y),0),c:col(k)}))};
   upsert('cmpYearly',{type:'bar',data:{labels:yrs.map(String),datasets:FILES.map((f,k)=>({label:f.label,data:yrs.map(y=>yv(k,y)),backgroundColor:col(k),borderRadius:4,maxBarThickness:28,categoryPercentage:.75,barPercentage:.9}))},
     options:{interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+mfmt(c.raw)}}},
       scales:{y:gridAxis({ticks:{callback:cmp.metric==='orders'?(v=>nf.format(v)):axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis()}}});
@@ -2434,13 +2521,11 @@ function renderCompare(){
     const top=tot.map((v,i)=>({v,i})).filter(o=>o.v>0&&labelsArr[o.i]!=='Unknown').sort((a,b)=>b.v-a.v).slice(0,topN).map(o=>o.i);
     $(capId).textContent=`${title} · top ${top.length} by combined sales`;
     tables[canvasId]={head:[title.replace('Sales by ','').replace(/^./,c=>c.toUpperCase()),...ks.map(k=>FILES[k].label),'Combined'],rows:top.map(i=>[labelsArr[i],...per.map(r=>money(r[i])),money(tot[i])])};
-    pies[canvasId]={center:'Combined sales',fmt:money,unit:title.replace('Sales by ','').replace('category','categories').replace('product','products').replace('region','regions'),
-      items:tot.map((v,i)=>({l:labelsArr[i],v})).filter(o=>o.l!=='Unknown')};
     const horiz=canvasId!=='cmpCat';
     upsert(canvasId,{type:'bar',data:{labels:top.map(i=>labelsArr[i]),datasets:ks.map((k,j)=>({label:FILES[k].label,data:top.map(i=>per[j][i]),backgroundColor:col(k),borderRadius:3,maxBarThickness:horiz?12:22,categoryPercentage:.8,barPercentage:.9}))},
       options:{indexAxis:horiz?'y':'x',interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw)}}},
-        scales:horiz?{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){const l=this.getLabelForValue(v);return l.length>20?l.slice(0,19)+'…':l;}},rest:{border:{display:false}}})}
-                     :{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxRotation:0,autoSkip:false,callback(v){const l=this.getLabelForValue(v);return l.length>14?l.slice(0,13)+'…':l;}}})}}});
+        scales:horiz?{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v));}},rest:{border:{display:false}}})}
+                     :{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxRotation:0,autoSkip:false,callback(v){return wrap2(this.getLabelForValue(v));}}})}}});
   };
   dimCompare('cat',DATA.cats,'cmpCatCard','cmpCat','cmpCatCap',10,'Sales by category');
   dimCompare('prod',DATA.prodNames,'cmpProdCard','cmpProd','cmpProdCap',10,'Sales by product');
@@ -2473,7 +2558,13 @@ window.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragDepth=Math.ma
 window.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth=0;$('dropOverlay').classList.remove('show');importFiles(e.dataTransfer.files,view==='compare'&&FILES.length?'append':'replace');});
 
 /* ---------------- data table ---------------- */
-const dt={q:'',sort:-1,dir:1,page:0,size:25};
+const dt={q:'',sort:-1,dir:1,page:0,size:25,cols:null};   /* cols: header names chosen in the picker (null = default) */
+function dtCols(){
+  const H=RAW.headers;if(!dt.cols)return RAW.defCols;
+  const want=new Set(dt.cols),out=RAW.defCols.filter(c=>want.has(H[c]));
+  H.forEach((h,c)=>{if(want.has(h)&&!out.includes(c))out.push(c);});
+  return out.length?out:RAW.defCols;
+}
 function dtRows(){
   let rows=cur.idx;
   if(dt.q){const q=dt.q.toLowerCase();if(!RAW.lc)RAW.lc=RAW.rows.map(r=>r.join('\u0001').toLowerCase());rows=rows.filter(i=>RAW.lc[i].includes(q));}
@@ -2488,12 +2579,15 @@ function renderDataTable(){
   if(!DATA)return;
   const rows=dtRows(),total=rows.length,pages=Math.max(1,Math.ceil(total/dt.size));
   if(dt.page>=pages)dt.page=pages-1;
-  const start=dt.page*dt.size,slice=rows.slice(start,start+dt.size),H=RAW.headers;
-  $('dataTbl').innerHTML='<thead><tr><th class="num" style="cursor:default">#</th>'+H.map((h,c)=>
-      `<th class="${RAW.numCol[c]?'num ':''}${dt.sort===c?'sorted':''}" data-c="${c}" title="Sort by ${esc(h)}">${esc(h)}<span class="sort-ic">${dt.sort===c?(dt.dir>0?'▲':'▼'):'⇅'}</span></th>`).join('')+'</tr></thead><tbody>'+
-    (slice.map((i,k)=>{const r=RAW.rows[i];return '<tr><td class="num muted">'+nf.format(start+k+1)+'</td>'+H.map((_,c)=>`<td class="${RAW.numCol[c]?'num':''}">${esc(r[c]??'')}</td>`).join('')+'</tr>';}).join('')
-      ||`<tr><td colspan="${H.length+1}" class="dt-none">No rows match${dt.q?' “'+esc(dt.q)+'”':''}</td></tr>`)+'</tbody>';
-  $('dtInfo').textContent=total?`Showing ${nf.format(start+1)}–${nf.format(Math.min(start+dt.size,total))} of ${nf.format(total)} rows · ${H.length} columns`:'No rows';
+  const start=dt.page*dt.size,slice=rows.slice(start,start+dt.size),H=RAW.headers,C=dtCols();
+  const cls=(c,j)=>(RAW.numCol[c]?'num ':'')+(j===0?'stk c1 ':'');
+  $('dataTbl').innerHTML='<thead><tr><th class="num stk rn" style="cursor:default">#</th>'+C.map((c,j)=>{const h=H[c];
+      return `<th class="${cls(c,j)}${dt.sort===c?'sorted':''}" data-c="${c}" title="Sort by ${esc(h)}">${esc(h)}<span class="sort-ic">${dt.sort===c?(dt.dir>0?'▲':'▼'):'⇅'}</span></th>`;}).join('')+'</tr></thead><tbody>'+
+    (slice.map((i,k)=>{const r=RAW.rows[i];return '<tr><td class="num muted stk rn">'+nf.format(start+k+1)+'</td>'+C.map((c,j)=>`<td class="${cls(c,j)}"${j===0?` title="${esc(r[c]??'')}"`:''}>${esc(r[c]??'')}</td>`).join('')+'</tr>';}).join('')
+      ||`<tr><td colspan="${C.length+1}" class="dt-none">${dt.q?'No rows match “'+esc(dt.q)+'”':'No orders in the current filter'}</td></tr>`)+'</tbody>';
+  $('dtInfo').textContent=total?`Showing ${nf.format(start+1)}–${nf.format(Math.min(start+dt.size,total))} of ${nf.format(total)} rows`:'No rows';
+  $('dtColsCnt').textContent=`${C.length}/${H.length}`;
+  if(!$('dtColsPanel').hidden)dtColsList();
   $('dtPage').textContent=`Page ${nf.format(dt.page+1)} of ${nf.format(pages)}`;
   $('dtPrev').disabled=dt.page===0;$('dtNext').disabled=dt.page>=pages-1;
 }
@@ -2503,6 +2597,26 @@ $('dataTbl').addEventListener('click',e=>{
   dt.page=0;renderDataTable();
 });
 let dtT;$('dtSearch').addEventListener('input',e=>{clearTimeout(dtT);dtT=setTimeout(()=>{dt.q=e.target.value.trim();dt.page=0;renderDataTable();},180);});
+/* Columns picker: choose which columns the table shows (search and CSV/Excel export still use every column). */
+function dtColsList(){
+  const H=RAW.headers,on=new Set(dtCols());
+  $('dtColsList').innerHTML=H.map((h,c)=>`<label><input type="checkbox" data-c="${c}"${on.has(c)?' checked':''}><span title="${esc(h)}">${esc(h)}</span></label>`).join('');
+}
+function dtColsOpen(open){
+  const p=$('dtColsPanel');p.hidden=!open;$('dtColsBtn').setAttribute('aria-expanded',String(open));
+  if(open){dtColsList();const f=p.querySelector('input');if(f)f.focus();}
+}
+$('dtColsBtn').addEventListener('click',()=>{if(DATA)dtColsOpen($('dtColsPanel').hidden);});
+$('dtColsList').addEventListener('change',e=>{
+  const H=RAW.headers,checked=[...$('dtColsList').querySelectorAll('input:checked')].map(x=>+x.dataset.c);
+  if(!checked.length){e.target.checked=true;toast('info','Keep at least one column','The table needs one visible column.');return;}
+  const def=RAW.defCols,same=checked.length===def.length&&def.every(c=>checked.includes(c));
+  dt.cols=same?null:checked.map(c=>H[c]);renderDataTable();saveUISoon();
+});
+$('dtColsPanel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  dt.cols=b.dataset.act==='all'?RAW.headers.slice():null;renderDataTable();dtColsList();saveUISoon();});
+document.addEventListener('mousedown',e=>{if(!$('dtColsPanel').hidden&&!e.target.closest('.dt-colwrap'))dtColsOpen(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dtColsPanel').hidden){dtColsOpen(false);$('dtColsBtn').focus();}});
 $('dtPrev').addEventListener('click',()=>{dt.page=Math.max(0,dt.page-1);renderDataTable();});
 $('dtNext').addEventListener('click',()=>{dt.page++;renderDataTable();});
 $('dtSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dt.size=+b.dataset.s;dt.page=0;
@@ -2574,7 +2688,7 @@ async function persistFiles(){
 }
 function uiState(){
   const filters={};for(const k in DIMS)filters[k]=state[k]==='All'?'All':DATA[DIMS[k][1]][+state[k]];
-  return {v:SV,sig:dataSig(),year:String(state.year),filters,view,cmp:{year:String(cmp.year),metric:cmp.metric},dtSize:dt.size,
+  return {v:SV,sig:dataSig(),year:String(state.year),filters,view,cmp:{year:String(cmp.year),metric:cmp.metric},dtSize:dt.size,dtCols:dt.cols,
           prefs:{currency:curManual?CUR:null,theme:root.dataset.theme||null}};
 }
 /* Currency and theme are preferences, not tied to a dataset: applied whatever data is loaded. */
@@ -2598,6 +2712,7 @@ async function restoreUI(){
     const i=DATA[DIMS[k][1]].indexOf(name);if(i>=0)state[k]=String(i);}
   if(u.year==='All'||YEARS.includes(+u.year))state.year=u.year;
   if(u.cmp){if(u.cmp.year==='All'||YEARS.includes(+u.cmp.year))cmp.year=u.cmp.year;if(['sales','profit','orders'].includes(u.cmp.metric))cmp.metric=u.cmp.metric;}
+  if(Array.isArray(u.dtCols)){const ok=u.dtCols.filter(h=>RAW.headers.includes(h));dt.cols=ok.length?ok:null;}
   if([25,50,100].includes(u.dtSize)){dt.size=u.dtSize;$('dtSize').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===dt.size)));}
   buildSelects();buildYear();cur=compute();dt.page=0;render();
   if(u.view==='compare'&&FILES.length>1)setView('compare');
