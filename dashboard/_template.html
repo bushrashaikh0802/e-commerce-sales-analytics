@@ -178,6 +178,14 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .sel[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .sel[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:-1px}
 .dd select{display:none}
+.range-pop{position:fixed;z-index:70;width:250px;display:grid;gap:10px;padding:14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg)}
+.range-pop[hidden]{display:none}
+.range-pop .rp-title{font-weight:600;font-size:13.5px}
+.range-pop .rp-title small{color:var(--text-3);font-weight:400;margin-left:6px}
+.range-pop label{display:grid;gap:4px;font-size:12px;color:var(--text-2)}
+.range-pop select{height:36px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);padding:0 8px;font:inherit;font-size:13px;color-scheme:light dark}
+.range-pop .rp-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
 
 .dd-menu{
   position:fixed;z-index:90;min-width:220px;max-width:calc(100vw - 24px);
@@ -743,7 +751,8 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
       <div class="data-status" id="dataStatus" role="status" aria-live="polite" hidden><span class="ds-dot" aria-hidden="true"></span><span id="dsText"></span><button type="button" class="ds-clear" id="clearData" hidden>Clear my data</button></div>
       <div class="filterbar" role="group" aria-label="Filters">
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Company</span><b class="dd-val">All</b></button><select id="f-src"></select></div>
-        <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Year</span><b class="dd-val">All years</b></button><select id="f-year"></select></div>
+        <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Period</span><b class="dd-val">All time</b></button><select id="f-year"></select></div>
+        <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Compare</span><b class="dd-val">Previous period</b></button><select id="f-cmp"><option value="prev">Previous period</option><option value="yoy">Same period last year</option><option value="none">No comparison</option></select></div>
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Month</span><b class="dd-val">All</b></button><select id="f-mon"></select></div>
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Category</span><b class="dd-val">All</b></button><select id="f-cat"></select></div>
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Sub-category</span><b class="dd-val">All</b></button><select id="f-sub"></select></div>
@@ -896,8 +905,8 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
             <div class="tv-wrap" data-for="waterfall"></div>
           </div>
           <div data-need="disc profit" class="card span-6" style="--h:300px">
-            <div class="card-head"><div><h3>Profit margin by discount band</h3><div class="cap">Total profit ÷ total sales in each band · hover for the numbers</div></div>
-              <div class="tools"><div class="vw" data-tv="discBar" data-views="bar table"></div></div></div>
+            <div class="card-head"><div><h3>Profit margin by discount band</h3><div class="cap" id="discCap">Total profit ÷ total sales in each band · hover for the numbers</div></div>
+              <div class="tools"><div class="seg" id="discMode" role="group" aria-label="Margin basis"><button type="button" data-m="all" aria-pressed="true">All orders</button><button type="button" data-m="mix" aria-pressed="false" title="Margin change vs no discount, compared within each category">Within category</button></div><div class="vw" data-tv="discBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="discBar" role="img" aria-label="Margin by discount band bar chart"></canvas></div>
             <div class="tv-wrap" data-for="discBar"></div>
           </div>
@@ -1376,12 +1385,77 @@ function buildSelects(){
 }
 /* Year works like the other dropdowns; the default is the most recent year in the data. */
 const defaultYear=()=>YEARS.length?String(YEARS[YEARS.length-1]):'All';
-const yearOpts=()=>'<option value="All">All</option>'+YEARS.map(y=>`<option value="${y}">${y}</option>`).join('');
-function buildYear(){
-  const sl=$('f-year');sl.innerHTML=yearOpts();sl.value=String(state.year);
-  sl.closest('.dd').style.display=YEARS.length>1?'':'none';
+const yearOpts=()=>'<option value="All">All</option>'+YEARS.map(y=>`<option value="${y}">${y}</option>`).join('');   /* compare view */
+/* ---- periods: whole months. Month key k = year*12 + month-1. state.year holds the period:
+   'All' | '2024' | 'L12' | 'YTD' | 'L3' | 'R:<from>-<to>' (custom range of month keys) ---- */
+const PRESETS={L12:'Last 12 months',YTD:'Year to date',L3:'Last 3 months'};
+const kLab=k=>MONTHS[k%12]+' '+Math.floor(k/12);
+const kLabS=k=>MONTHS[k%12]+' '+String(Math.floor(k/12)).slice(2);
+function rangeLabel(a,b){
+  const ya=Math.floor(a/12),yb=Math.floor(b/12);
+  if(a%12===0&&b===a+11)return String(ya);
+  if(a===b)return kLab(a);
+  return ya===yb?MONTHS[a%12]+' – '+MONTHS[b%12]+' '+ya:kLabS(a)+' – '+kLabS(b);
 }
-$('f-year').addEventListener('change',e=>{state.year=e.target.value;update();});
+function period(p){
+  p=p==null?state.year:p;const A=DATA.kMin,B=DATA.kMax;
+  if(/^\d{4}$/.test(p)){const a=+p*12;return {from:a,to:a+11,kind:'year',label:'Jan – Dec '+p};}
+  let a=A,b=B,kind='all';
+  if(p==='L12'){a=B-11;kind=p;}else if(p==='L3'){a=B-2;kind=p;}else if(p==='YTD'){a=Math.floor(B/12)*12;kind=p;}
+  else if(/^R:\d+-\d+$/.test(p)){[a,b]=p.slice(2).split('-').map(Number);kind='range';}
+  a=Math.max(a,A);b=Math.min(b,B);
+  return {from:a,to:b,kind,label:kind==='all'?DATA.dateMin+' – '+DATA.dateMax:rangeLabel(a,b)};
+}
+const validPeriod=p=>p==='All'||p in PRESETS||(/^\d{4}$/.test(p)&&YEARS.includes(+p))||
+  (/^R:\d+-\d+$/.test(p)&&(([a,b])=>a<=b&&a>=DATA.kMin&&b<=DATA.kMax)(p.slice(2).split('-').map(Number)));
+const periodName=()=>state.year==='All'?'All time':PRESETS[state.year]||(period().kind==='year'?state.year:period().label);
+/* comparison window: the period just before (same length) or the same months a year earlier */
+let cmpMode='prev';
+const CMP_NAMES={prev:'Previous period',yoy:'Same period last year',none:'No comparison'};
+function cmpWindow(){
+  const P=period();if(cmpMode==='none'||P.kind==='all')return null;
+  const len=P.to-P.from+1,a=cmpMode==='yoy'?P.from-12:P.from-len,b=cmpMode==='yoy'?P.to-12:P.from-1;
+  return {from:a,to:b,label:rangeLabel(a,b),ok:a>=DATA.kMin&&b<=DATA.kMax};
+}
+const periodOpts=()=>'<option value="All">All</option>'+Object.entries(PRESETS).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+
+  YEARS.slice().reverse().map(y=>`<option value="${y}">${y}</option>`).join('')+
+  (/^R:/.test(state.year)?`<option value="${state.year}">${esc(period().label)}</option>`:'')+'<option value="custom">Custom range…</option>';
+function buildYear(){
+  const sl=$('f-year');sl.innerHTML=periodOpts();sl.value=String(state.year);
+  sl.closest('.dd').style.display=DATA.kMax>DATA.kMin?'':'none';
+  $('f-cmp').value=cmpMode;
+}
+$('f-year').addEventListener('change',e=>{
+  const v=e.target.value;
+  if(v==='custom'){e.target.value=state.year;openRange();return;}
+  state.year=v;buildYear();update();
+});
+$('f-cmp').addEventListener('change',e=>{cmpMode=e.target.value;update();});
+/* custom range popover (two month pickers) */
+const rangePop=document.createElement('div');rangePop.className='range-pop';rangePop.hidden=true;
+rangePop.setAttribute('role','dialog');rangePop.setAttribute('aria-label','Custom date range');document.body.appendChild(rangePop);
+function openRange(){
+  const P=period(),mo=sel=>{let o='';for(let k=DATA.kMax;k>=DATA.kMin;k--)o+=`<option value="${k}"${k===sel?' selected':''}>${kLab(k)}</option>`;return o;};
+  rangePop.innerHTML=`<div class="rp-title">Custom range <small>whole months</small></div>
+    <label>From<select id="rpFrom">${mo(P.from)}</select></label><label>To<select id="rpTo">${mo(P.to)}</select></label>
+    <div class="rp-foot"><button type="button" class="btn" id="rpCancel">Cancel</button><button type="button" class="btn primary" id="rpApply">Apply</button></div>`;
+  rangePop.hidden=false;
+  const r=$('f-year').closest('.dd').getBoundingClientRect();
+  rangePop.style.left=Math.max(12,Math.min(r.left,innerWidth-rangePop.offsetWidth-12))+'px';rangePop.style.top=(r.bottom+6)+'px';
+  $('rpFrom').focus();
+}
+function closeRange(focus){if(rangePop.hidden)return;rangePop.hidden=true;if(focus)$('f-year').closest('.dd').querySelector('.sel').focus();}
+rangePop.addEventListener('click',e=>{
+  if(e.target.id==='rpCancel')closeRange(true);
+  else if(e.target.id==='rpApply'){
+    let a=+$('rpFrom').value,b=+$('rpTo').value;if(a>b)[a,b]=[b,a];
+    state.year=a===DATA.kMin&&b===DATA.kMax?'All':a%12===0&&b===a+11&&YEARS.includes(a/12)?String(a/12):'R:'+a+'-'+b;
+    closeRange(true);buildYear();update();
+  }
+});
+document.addEventListener('mousedown',e=>{if(!rangePop.hidden&&!rangePop.contains(e.target))closeRange();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!rangePop.hidden){e.preventDefault();closeRange(true);}});
+window.addEventListener('resize',()=>closeRange());
 for(const k in DIMS){
   $(DIMS[k][0]).addEventListener('change',e=>{
     state[k]=e.target.value;
@@ -1390,7 +1464,7 @@ for(const k in DIMS){
   });
 }
 /* ---- custom dropdowns (styled popover over the hidden <select>) ---- */
-const ALL_LABEL={'f-year':'All years','cmpYear':'All years','f-cat':'All categories','f-sub':'All sub-categories','f-state':'All','f-gender':'All genders','f-pay':'All payment methods','f-prod':'All products','f-src':'All companies','f-mon':'All months'};
+const ALL_LABEL={'f-year':'All time','cmpYear':'All years','f-cat':'All categories','f-sub':'All sub-categories','f-state':'All','f-gender':'All genders','f-pay':'All payment methods','f-prod':'All products','f-src':'All companies','f-mon':'All months'};
 const ddMenu=document.createElement('div');ddMenu.className='dd-menu';ddMenu.setAttribute('role','listbox');document.body.appendChild(ddMenu);
 let ddOpen=null,ddAct=-1;
 function ddClose(focusBtn){
@@ -1428,7 +1502,7 @@ function ddOpenFor(dd){
   ddClose();ddOpen=dd;const b=dd.querySelector('.sel'),sl=dd.querySelector('select'),lab=b.querySelector('span').textContent;
   b.setAttribute('aria-expanded','true');
   const searchable=sl.options.length>6;
-  ddMenu.innerHTML=`<div class="dd-head"><span>${esc(lab)}</span><span>${sl.options.length-1} options</span></div>`+
+  ddMenu.innerHTML=`<div class="dd-head"><span>${esc(lab)}</span><span>${[...sl.options].filter(o=>o.value!=='All').length} options</span></div>`+
     (searchable?`<label class="dd-search">${ic('search',15)}<input type="text" placeholder="Search ${esc(lab.toLowerCase())}…" aria-label="Search ${esc(lab)}"></label>`:'')+
     '<div class="dd-list"></div>';
   ddRender('');ddPlace();
@@ -1457,32 +1531,36 @@ document.addEventListener('mousedown',e=>{if(ddOpen&&!ddMenu.contains(e.target)&
 window.addEventListener('resize',()=>ddClose());
 document.addEventListener('scroll',e=>{if(ddOpen&&!ddMenu.contains(e.target))ddPlace();},true);
 
-function resetAll(){Object.keys(state).forEach(k=>state[k]='All');state.year=defaultYear();buildSelects();buildYear();update();}
+function resetAll(){Object.keys(state).forEach(k=>state[k]='All');state.year=defaultYear();cmpMode='prev';buildSelects();buildYear();update();}
 $('reset').addEventListener('click',resetAll);
 $('emptyReset').addEventListener('click',resetAll);
 function syncFilterUI(){
   for(const k in DIMS){const dd=$(DIMS[k][0]).closest('.dd'),sl=dd.querySelector('select'),o=sl.options[sl.selectedIndex];
     dd.querySelector('.dd-val').textContent=o?o.text:'All';dd.querySelector('.sel').classList.toggle('on',state[k]!=='All');}
-  const yd=$('f-year').closest('.dd');yd.querySelector('.dd-val').textContent=state.year==='All'?'All years':state.year;
+  const yd=$('f-year').closest('.dd');yd.querySelector('.dd-val').textContent=periodName();
   yd.querySelector('.sel').classList.toggle('on',state.year!==defaultYear());
-  $('reset').disabled=Object.keys(state).every(k=>state[k]===(k==='year'?defaultYear():'All'));
+  const cd=$('f-cmp').closest('.dd');cd.querySelector('.dd-val').textContent=CMP_NAMES[cmpMode];
+  cd.style.display=period().kind==='all'||yd.style.display==='none'?'none':'';cd.querySelector('.sel').classList.toggle('on',cmpMode!=='prev');
+  $('reset').disabled=cmpMode==='prev'&&Object.keys(state).every(k=>state[k]===(k==='year'?defaultYear():'All'));
 }
 
 /* ---------------- aggregation ---------------- */
 let cur={idx:[]};
 function compute(){
-  const yN=state.year==='All'?-1:+state.year;
+  const P=period(),C=cmpWindow();
   const act=Object.keys(DIMS).filter(k=>state[k]!=='All').map(k=>[DATA[k],+state[k]]);
-  const idx=[],all=[],years={},nA=act.length;
+  const idx=[],all=[],cidx=[],years={},nA=act.length;
   outer:for(let i=0;i<N;i++){
     for(let a=0;a<nA;a++)if(act[a][0][i]!==act[a][1])continue outer;
     const yr=DATA.year[i];
     const a=years[yr]||(years[yr]={s:0,p:0,o:new Set(),c:new Set()});
     a.s+=DATA.sales[i];a.p+=DATA.profit[i];a.o.add(DATA.ord[i]);a.c.add(DATA.cust[i]);
     all.push(i);
-    if(yN<0||yr===yN)idx.push(i);
+    const k=yr*12+DATA.month[i]-1;
+    if(k>=P.from&&k<=P.to)idx.push(i);
+    if(C&&k>=C.from&&k<=C.to)cidx.push(i);
   }
-  return {idx,all,years};
+  return {idx,all,cidx,years,P,C};
 }
 const groupSum=(idx,dim,measure,n)=>{const t=new Array(n).fill(0);const d=DATA[dim],m=DATA[measure];for(const i of idx)t[d[i]]+=m[i];return t;};
 /* orders = distinct Order IDs when the file has them (line items otherwise) */
@@ -1490,13 +1568,14 @@ const groupCount=(idx,dim,n)=>{const t=Array.from({length:n},()=>new Set());cons
 const custCount=st=>st.size-(DATA.unkCust>=0&&st.has(DATA.unkCust)?1:0);
 const countOrders=idx=>{const st=new Set(),o=DATA.ord;for(const i of idx)st.add(o[i]);return st.size;};
 function monthWindow(){
-  if(state.year==='All')return {start:0,len:(YN-Y0+1)*12,label:DATA.dateMin+' – '+DATA.dateMax};
-  return {start:(+state.year-Y0)*12,len:12,label:'Jan – Dec '+state.year};
+  const P=period();
+  if(P.kind==='all')return {start:0,len:(YN-Y0+1)*12,label:P.label,kind:P.kind};
+  return {start:P.from-Y0*12,len:P.to-P.from+1,label:P.label,kind:P.kind};
 }
 function monthly(idx){
   const w=monthWindow(),s=new Array(w.len).fill(0),p=new Array(w.len).fill(0),os=Array.from({length:w.len},()=>new Set()),cs=Array.from({length:w.len},()=>new Set());
   for(const i of idx){const m=(DATA.year[i]-Y0)*12+DATA.month[i]-1-w.start;if(m<0||m>=w.len)continue;s[m]+=DATA.sales[i];p[m]+=DATA.profit[i];os[m].add(DATA.ord[i]);cs[m].add(DATA.cust[i]);}
-  const labels=[];for(let k=0;k<w.len;k++){const g=w.start+k;labels.push(MONTHS[g%12]+(state.year==='All'?' '+String(Y0+Math.floor(g/12)).slice(2):''));}
+  const labels=[];for(let k=0;k<w.len;k++){const g=w.start+k;labels.push(MONTHS[g%12]+(w.kind!=='year'?' '+String(Y0+Math.floor(g/12)).slice(2):''));}
   return {s,p,o:os.map(x=>x.size),c:cs.map(custCount),labels,w};
 }
 
@@ -1525,9 +1604,11 @@ function renderKPIs(idx,years,m){
   let sales=0,profit=0;const custs=new Set();
   for(const i of idx){sales+=DATA.sales[i];profit+=DATA.profit[i];custs.add(DATA.cust[i]);}
   const orders=countOrders(idx),aov=orders?sales/orders:0,margin=sales?profit/sales*100:0;
-  const cy=state.year==='All'?YEARS[YEARS.length-1]:+state.year,py=cy-1;
-  const yv=a=>a?{s:a.s,p:a.p,o:a.o.size,c:custCount(a.c),aov:a.o.size?a.s/a.o.size:0,mg:a.s?a.p/a.s*100:0}:null;
-  const a=yv(years[cy]),b=yv(years[py]),cmp=`vs ${py}`;
+  /* change vs the comparison window (only when the data fully covers it) */
+  const C=cur.C,a={s:sales,p:profit,o:orders,c:custCount(custs),aov,mg:margin};let b=null;
+  if(C&&C.ok){let s=0,p=0;const os=new Set(),cs=new Set();for(const i of cur.cidx){s+=DATA.sales[i];p+=DATA.profit[i];os.add(DATA.ord[i]);cs.add(DATA.cust[i]);}
+    b={s,p,o:os.size,c:custCount(cs),aov:os.size?s/os.size:0,mg:s?p/s*100:0};}
+  const cmp=C?'vs '+C.label:'';
   const mAov=m.s.map((s,i)=>m.o[i]?s/m.o[i]:0),mMg=m.s.map((s,i)=>s?m.p[i]/s*100:0);
   const H=DATA.has,cards=[
     {lab:'Total sales',ico:{'₹':'rupee','€':'euro','£':'pound'}[CUR]||'dollar',val:short(sales),d:a&&b?deltaPill(a.s,b.s):'',sp:m.s},
@@ -1545,10 +1626,13 @@ function renderKPIs(idx,years,m){
     <div class="kpi">
       <div class="top"><span class="lab${k.tip?' has-formula':''}"${k.tip?` data-tip="${esc(k.tip)}" tabindex="0"`:''}>${k.lab}</span><span class="ico">${ic(k.ico,15)}</span></div>
       <div class="val">${k.val}</div>
-      <div class="delta">${k.d?k.d+`<span>${cmp}</span>`:YEARS.length>1?'<span>No prior year to compare</span>':''}</div>
+      <div class="delta">${k.d?k.d+`<span>${cmp}</span>`:C&&!C.ok?`<span>No data for ${esc(C.label)}</span>`:''}</div>
       <div class="spark">${sparkline(k.sp,K.accent)}</div>
     </div>`).join('');
 }
+
+$('discMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===discMode)return;discMode=b.dataset.m;
+  $('discMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderDisc(discBands(cur.idx));saveUISoon();});
 
 /* ---------------- phone "more actions" menu ---------------- */
 function toggleMoreMenu(open){
@@ -1580,7 +1664,7 @@ function renderInsights(idx,m,catSales,discAvg){
       if(pi>=0)items.push({ico:'box',k:'Best-selling product',v:DATA.prodNames[pi],d:`${short(ps[pi])} · ${pct(ps[pi]/total*100)} of sales`+(units!=null?` · ${nf.format(Math.round(units))} units`:'')});
     }
     const pk=m.s.indexOf(Math.max(...m.s));
-    if(pk>=0&&m.s[pk]>0)items.push({ico:'calendar',k:'Peak month',v:state.year==='All'?m.labels[pk].replace(/ (\d\d)$/,' 20$1'):m.labels[pk]+' '+state.year,d:`${short(m.s[pk])} in sales`});
+    if(pk>=0&&m.s[pk]>0)items.push({ico:'calendar',k:'Peak month',v:kLab(Y0*12+m.w.start+pk),d:`${short(m.s[pk])} in sales`});
     if(H.state&&state.state==='All'){
       const ss=groupSum(idx,'state','sales',DATA.states.length),si=topKnown(ss,DATA.states);
       if(si>=0)items.push({ico:'pin',k:'Top '+DATA.labels.state.toLowerCase(),v:DATA.states[si],d:`${short(ss[si])} · ${pct(ss[si]/total*100)} of sales`});
@@ -1592,11 +1676,29 @@ function renderInsights(idx,m,catSales,discAvg){
     }
     const bands=discAvg.filter(b=>b.n>0);
     if(bands.length>1&&H.disc&&H.profit){
-      const f=bands[0],l=bands[bands.length-1],diff=l.avg-f.avg;
-      items.push({ico:'tag',k:'Discount effect',v:`${diff>=0?'+':''}${diff.toFixed(1)} pts margin`,d:`${l.label} discount vs ${f.label} · margin = profit ÷ sales`});
+      const f=bands[0],l=bands[bands.length-1],diff=l.avg-f.avg,fi=discAvg.indexOf(f),li=discAvg.indexOf(l);
+      const mx=DISC_MIX&&DISC_MIX[li]!=null&&fi===0?DISC_MIX[li]:null;
+      items.push({ico:'tag',k:'Discount effect',v:`${diff>=0?'+':''}${diff.toFixed(1)} pts margin`,
+        d:`${l.label} discount vs ${f.label}`+(mx!=null?` · within category: ${mx>=0?'+':''}${mx.toFixed(1)} pts`:' · margin = profit ÷ sales')});
+    }
+    /* movers vs the comparison window */
+    const C=cur.C;
+    if(C&&C.ok&&cur.cidx.length){
+      if(H.cat&&state.cat==='All'){
+        const was=groupSum(cur.cidx,'cat','sales',DATA.cats.length);let bi=-1,bd=0;
+        catSales.forEach((v,i)=>{const d=v-was[i];if(DATA.cats[i]!=='Unknown'&&Math.abs(d)>Math.abs(bd)){bd=d;bi=i;}});
+        if(bi>=0&&bd)items.push({ico:bd>0?'up':'down',k:'Biggest mover',v:DATA.cats[bi],
+          d:`${bd>0?'+':'−'}${short(Math.abs(bd))}`+(was[bi]?` (${bd>0?'+':''}${(bd/was[bi]*100).toFixed(1)}%)`:'')+` vs ${esc(C.label)}`});
+      }
+      if(H.state&&state.state==='All'){
+        const now=groupSum(idx,'state','sales',DATA.states.length),was=groupSum(cur.cidx,'state','sales',DATA.states.length),tw=was.reduce((x,y)=>x+y,0);
+        let bi=-1,bg=-Infinity;
+        now.forEach((v,i)=>{if(DATA.states[i]==='Unknown'||v<total*.02||was[i]<tw*.02)return;const g=(v-was[i])/was[i];if(g>bg){bg=g;bi=i;}});
+        if(bi>=0)items.push({ico:'pin',k:'Fastest-growing '+DATA.labels.state.toLowerCase(),v:DATA.states[bi],d:`${bg>=0?'+':''}${(bg*100).toFixed(1)}% sales vs ${esc(C.label)}`});
+      }
     }
   }
-  const n=items.length;$('insights').style.setProperty('--cols',n<=4?Math.max(n,1):3);   /* 6 → 3+3, 5 → 3+2, 4 → 4 */
+  const n=items.length;$('insights').style.setProperty('--cols',n<=4?Math.max(n,1):n%4===0?4:3);   /* 6 → 3+3, 5 → 3+2, 4 → 4 */
   $('insights').innerHTML=items.map(it=>`
     <div class="insight"><span class="ico">${ic(it.ico,17)}</span>
       <div style="min-width:0"><div class="k">${esc(it.k)}</div><div class="v" title="${esc(it.v)}">${esc(it.v)}</div><div class="d">${it.d}</div></div></div>`).join('');
@@ -1621,10 +1723,10 @@ function renderTrend(m){
 function renderYearly(){
   if(!DATA.has.years2)return;
   const HP=DATA.has.profit,ys=YEARS,Y=cur.years,s=ys.map(y=>Y[y]?Y[y].s:0),p=ys.map(y=>Y[y]?Y[y].p:0),os=ys.map(y=>Y[y]?Y[y].o:new Set());
-  const on=y=>state.year==='All'||+state.year===y,shade=c=>ys.map(y=>on(y)?c:hexA(c,.3));
+  const PP=period(),on=y=>PP.kind==='all'||(y*12+11>=PP.from&&y*12<=PP.to),shade=c=>ys.map(y=>on(y)?c:hexA(c,.3));
   const ds=[{label:'Sales',data:s,backgroundColor:shade(K.s[0]),_col:K.s[0],borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9}];
   if(HP)ds.push({label:'Profit',data:p,backgroundColor:shade(K.s[1]),_col:K.s[1],borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9});
-  $('yearCap').textContent=(HP?'Sales and profit per year':'Sales per year')+(state.year!=='All'?' · '+state.year+' highlighted':'');
+  $('yearCap').textContent=(HP?'Sales and profit per year':'Sales per year')+(PP.kind!=='all'?' · '+(PP.kind==='year'?state.year:PP.label)+' highlighted':'');
   upsert('yearBar',{type:'bar',data:{labels:ys.map(String),datasets:ds},
     options:{interaction:{mode:'index',intersect:false},plugins:{legend:{display:HP,position:'top',align:'end',labels:{usePointStyle:true,boxWidth:8,color:K.text2}},
       tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw)}}},
@@ -1677,12 +1779,26 @@ function discBands(idx){
   for(const i of idx){const d=DATA.disc[i];let b=0;while(b<B.length-1&&d>B[b][2])b++;sl[b]+=DATA.sales[i];pr[b]+=DATA.profit[i];n[b]++;}
   return B.map((b,k)=>({label:b[0],avg:sl[k]?pr[k]/sl[k]*100:0,n:n[k],s:sl[k],p:pr[k]}));
 }
+/* Discount effect within category: for each band, how many margin points each category loses compared with
+   its own no-discount orders, weighted by the category's sales in that band. Removes the effect of category mix
+   (e.g. low-margin electronics getting small discounts). Categories with no 0% orders are left out. */
+let DISC_MIX=null,discMode='all';
+function discMix(idx){
+  const nc=DATA.cats.length,s=Array.from({length:nc},()=>[0,0,0,0,0]),p=Array.from({length:nc},()=>[0,0,0,0,0]),tot=new Array(nc).fill(0);
+  const band=d=>d<=0?0:d<=10?1:d<=20?2:d<=30?3:4;
+  for(const i of idx){const c=DATA.cat[i],b=band(DATA.disc[i]);s[c][b]+=DATA.sales[i];p[c][b]+=DATA.profit[i];tot[c]+=DATA.sales[i];}
+  return [0,1,2,3,4].map(b=>{let w=0,v=0;for(let c=0;c<nc;c++)if(s[c][b]>0&&s[c][0]>0){w+=s[c][b];v+=s[c][b]*(p[c][b]/s[c][b]-p[c][0]/s[c][0]);}return w?v/w*100:null;});
+}
 function renderDisc(bands){
-  upsert('discBar',{type:'bar',data:{labels:bands.map(b=>b.label),datasets:[{data:bands.map(b=>b.avg),backgroundColor:bands.map(b=>b.avg>=0?K.s[0]:K.neg),borderRadius:4,maxBarThickness:52,categoryPercentage:.7}]},
-    options:{layout:{padding:{top:22}},plugins:{endLabels:{enabled:true,fmt:v=>v.toFixed(1)+'%'},tooltip:{displayColors:false,callbacks:{title:c=>'Discount '+c[0].label,
-      label:c=>{const b=bands[c.dataIndex];return ['Margin '+pct(b.avg)+' = profit ÷ sales','Profit '+money(b.p)+' ÷ sales '+money(b.s),nf.format(b.n)+' orders'];}}}},
-      scales:{y:gridAxis({ticks:{callback:v=>v+'%',maxTicksLimit:6}}),x:plainAxis()}}});
-  tables.discBar={head:['Discount band','Sales','Profit','Margin (profit ÷ sales)','Orders'],rows:bands.map(b=>[b.label,money(b.s),money(b.p),b.s?pct(b.avg):'—',nf.format(b.n)])};
+  const mix=discMode==='mix'&&DISC_MIX,vals=bands.map((b,k)=>mix?DISC_MIX[k]??0:b.avg);
+  $('discCap').textContent=mix?'Margin change vs no discount, measured within each category · removes the effect of category mix'
+                              :'Total profit ÷ total sales in each band · hover for the numbers';
+  upsert('discBar',{type:'bar',data:{labels:bands.map(b=>b.label),datasets:[{data:vals,backgroundColor:vals.map(v=>v>=0?K.s[0]:K.neg),borderRadius:4,maxBarThickness:52,categoryPercentage:.7}]},
+    options:{layout:{padding:{top:22,bottom:mix?6:0}},plugins:{endLabels:{enabled:true,fmt:v=>mix?(v>0?'+':'')+v.toFixed(1)+' pts':v.toFixed(1)+'%'},tooltip:{displayColors:false,callbacks:{title:c=>'Discount '+c[0].label,
+      label:c=>{const b=bands[c.dataIndex],m=DISC_MIX&&DISC_MIX[c.dataIndex];return ['Margin '+pct(b.avg)+' = profit ÷ sales',...(m!=null?['Within category: '+(m>0?'+':'')+m.toFixed(1)+' pts vs no discount']:[]),'Profit '+money(b.p)+' ÷ sales '+money(b.s),nf.format(b.n)+' orders'];}}}},
+      scales:{y:gridAxis({ticks:{callback:v=>mix?v+' pts':v+'%',maxTicksLimit:6}}),x:plainAxis()}}});
+  tables.discBar={head:['Discount band','Sales','Profit','Margin (profit ÷ sales)',...(DISC_MIX?['Within category (pts vs 0%)']:[]),'Orders'],
+    rows:bands.map((b,k)=>[b.label,money(b.s),money(b.p),b.s?pct(b.avg):'—',...(DISC_MIX?[DISC_MIX[k]!=null?(DISC_MIX[k]>0?'+':'')+DISC_MIX[k].toFixed(1):'—']:[]),nf.format(b.n)])};
 }
 function renderWaterfall(idx){
   const t=groupSum(idx,'cat','profit',DATA.cats.length);
@@ -1873,7 +1989,7 @@ function renderForecast(){
   let ly=0,lyOk=n>=12;for(let k=0;k<H;k++){const j=n-12+k;if(j<0||j>=n){lyOk=false;break;}ly+=y[j];}
   const g=lyOk&&ly?(tot6-ly)/ly*100:null,mean=y.reduce((x,v)=>x+v,0)/n,slope=M.L.b/(mean||1)*100;
   const peak=M.seasonal?M.S.indexOf(Math.max(...M.S)):-1,low=M.seasonal?M.S.indexOf(Math.min(...M.S)):-1;
-  $('fcCap').textContent=`Monthly sales and next ${H} months · history ${mlab(a)} – ${mlab(b)}`+(state.year!=='All'?' (all years, current filters)':'');
+  $('fcCap').textContent=`Monthly sales and next ${H} months · history ${mlab(a)} – ${mlab(b)}`+(period().kind!=='all'?' (all years, current filters)':'');
   $('fcModel').textContent=M.seasonal?'Seasonal trend model (trend × monthly seasonality)':'Linear trend model (needs 24 months for seasonality)';
   const row=(k,v)=>`<div class="fc-row"><span>${k}</span><b>${v}</b></div>`;
   $('fcStats').innerHTML=`<div class="fc-big"><div class="k">Next month · ${mlab(b+1)}</div><div class="v">${money(next.v)}</div><div class="d">95% range ${short(next.lo)} – ${short(next.hi)}</div></div>`+
@@ -1968,14 +2084,15 @@ function buildReportHTML(){
   const idx=cur.idx,H=DATA.has,S=x=>esc(String(x));
   const sales=idx.reduce((a,i)=>a+DATA.sales[i],0),profit=idx.reduce((a,i)=>a+DATA.profit[i],0),orders=countOrders(idx);
   const custs=new Set();if(H.cust)for(const i of idx)custs.add(DATA.cust[i]);
-  const yr=state.year!=='All'?+state.year:null,Yd=cur.years,prev=yr&&Yd[yr-1]?Yd[yr-1]:null;
-  const chg=(a,b)=>b?((a-b)/Math.abs(b)*100):null,chip=v=>v==null?'':`<span class="${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${Math.abs(v).toFixed(1)}% vs ${yr-1}</span>`;
+  const CW=cur.C&&cur.C.ok?cur.C:null;let prev=null;
+  if(CW){let s=0,p=0;const o=new Set(),c=new Set();for(const i of cur.cidx){s+=DATA.sales[i];p+=DATA.profit[i];o.add(DATA.ord[i]);c.add(DATA.cust[i]);}if(o.size)prev={s,p,o,c};}
+  const chg=(a,b)=>b?((a-b)/Math.abs(b)*100):null,chip=v=>v==null?'':`<span class="${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${Math.abs(v).toFixed(1)}% vs ${S(CW.label)}</span>`;
   const kp=[['Total sales',money(sales),prev&&chg(sales,prev.s)],H.profit&&['Total profit',money(profit),prev&&chg(profit,prev.p)],
     [H.order?'Orders':'Orders (rows)',nf.format(orders),prev&&chg(orders,prev.o.size)],H.cust&&['Customers',nf.format(custCount(custs)),prev&&chg(custCount(custs),custCount(prev.c))],
     ['Avg order value',orders?money(sales/orders):'—',prev&&prev.o.size?chg(sales/orders,prev.s/prev.o.size):null],H.profit&&['Profit margin',sales?pct(profit/sales*100):'—',null]].filter(Boolean);
   const top=(dim,labels,n)=>{const t=groupSum(idx,dim,'sales',labels.length);return t.map((v,i)=>({v,i,l:labels[i]})).filter(o=>o.v>0&&o.l!=='Unknown').sort((a,b)=>b.v-a.v).slice(0,n);};
   const F=[],R=[];
-  if(prev){const g=chg(sales,prev.s);F.push(`Sales ${g>=0?'grew':'fell'} <b>${Math.abs(g).toFixed(1)}%</b> versus ${yr-1} (${money(prev.s)} → ${money(sales)}).`);}
+  if(prev){const g=chg(sales,prev.s);F.push(`Sales ${g>=0?'grew':'fell'} <b>${Math.abs(g).toFixed(1)}%</b> versus ${S(CW.label)} (${money(prev.s)} → ${money(sales)}).`);}
   if(H.cat){const c=top('cat',DATA.cats,3);if(c.length){F.push(`<b>${S(c[0].l)}</b> is the largest category with ${pct(c[0].v/sales*100)} of sales`+(c[1]?`, followed by ${S(c[1].l)} (${pct(c[1].v/sales*100)}).`:'.'));
     if(c[0].v/sales>.5)R.push(`Revenue depends heavily on ${S(c[0].l)} (over half of sales). Grow the next categories to reduce concentration risk.`);}}
   if(H.prod){const p=top('prod',DATA.prodNames,1);if(p.length)F.push(`The best-selling product is <b>${S(p[0].l)}</b> at ${money(p[0].v)} (${pct(p[0].v/sales*100)} of sales).`);}
@@ -2060,6 +2177,7 @@ async function loadRemote(){
 window.CommerceIQ=Object.freeze({session:()=>({storage,saving,files:FILES.map(f=>({name:f.name,label:f.label,rows:f.rows.length,sample:!!f.sample,remote:!!f.remote}))}),reportHTML:()=>DATA?buildReportHTML():null,analytics:()=>AN,filters:()=>({...state}),rows:()=>DATA?DATA.n:0});
 
 /* ---------------- master render ---------------- */
+const periodSlug=()=>state.year==='All'?'':'_'+(period().kind==='year'?state.year:periodName().replace(/[^\w]+/g,'-').replace(/^-|-$/g,''));
 function headerText(){
   const bits=[];
   if(DATA.has.src)bits.push(state.src==='All'?'All companies':DATA.srcs[state.src]);
@@ -2070,7 +2188,7 @@ function headerText(){
   if(state.gender!=='All')bits.push(DATA.genders[state.gender]);
   if(state.pay!=='All')bits.push(DATA.pays[state.pay]);
   if(!bits.length)bits.push(FILES.length===1?FILES[0].name:'All data');
-  bits.push(state.mon!=='All'?MONTHS[+state.mon]+(state.year==='All'?' (all years)':' '+state.year):monthWindow().label);
+  {const P=period();bits.push(state.mon!=='All'?MONTHS[+state.mon]+(P.kind==='all'?' (all years)':P.kind==='year'?' '+state.year:' in '+P.label):P.label);}
   $('subtitle').textContent=bits.join(' · ');
   $('footRange').textContent='Showing '+nf.format(countOrders(cur.idx))+' orders · '+monthWindow().label;
 }
@@ -2080,10 +2198,11 @@ function render(){
   tip.classList.remove('show');
   {const filtered=Object.keys(DIMS).some(k=>state[k]!=='All'),none=idx.length===0;
    $('empty').classList.toggle('show',none);
-   if(none){$('emptyMsg').textContent=filtered?'No orders match this combination of filters.':'No orders in '+(state.year==='All'?'this file':state.year)+'.';
+   if(none){$('emptyMsg').textContent=filtered?'No orders match this combination of filters.':'No orders in '+(period().kind==='all'?'this file':period().label)+'.';
      $('emptyReset').hidden=!filtered&&state.year===defaultYear();}}
   headerText();syncFilterUI();
   const m=monthly(idx),catSales=groupSum(idx,'cat','sales',DATA.cats.length),bands=discBands(idx),H=DATA.has;
+  DISC_MIX=H.cat&&H.disc&&H.profit?discMix(idx):null;$('discMode').style.display=DISC_MIX?'':'none';
   renderKPIs(idx,cur.years,m);renderInsights(idx,m,catSales,bands);
   renderTrend(m);renderYearly();
   if(H.cat){renderCatPie(idx);renderHeat(idx);}
@@ -2138,7 +2257,7 @@ $('exportBtn').addEventListener('click',()=>{
   const rows=dtRows(),H=RAW.headers,lines=[csvLine(H)];
   for(const i of rows){const r=RAW.rows[i];lines.push(csvLine(H.map((_,c)=>r[c])));}
   const base=FILES.length>1?'companies':(FILES[0].name.replace(/\.csv$/i,'')||'orders');
-  downloadText(lines.join('\n'),base+'_filtered'+(state.year!=='All'?'_'+state.year:'')+'.csv');
+  downloadText(lines.join('\n'),base+'_filtered'+periodSlug()+'.csv');
   toast('ok','Export ready',`${nf.format(rows.length)} rows downloaded with the current filters.`);
 });
 
@@ -2154,7 +2273,7 @@ $('exportXlsxBtn').addEventListener('click',async()=>{
     const sm=[['Filter','Value'],...Object.entries(state).filter(([,v])=>v!=='All').map(([k,v])=>[k,DIMS[k]?DATA[DIMS[k][1]][+v]:v]),['Rows',rows.length]];
     X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(sm),'Filters');
     const base=FILES.length>1?'companies':(FILES[0].name.replace(/\.(csv|xlsx|xlsm)$/i,'')||'orders');
-    X.writeFile(wb,base+'_filtered'+(state.year!=='All'?'_'+state.year:'')+'.xlsx');
+    X.writeFile(wb,base+'_filtered'+periodSlug()+'.xlsx');
     t.remove();toast('ok','Excel export ready',`${nf.format(rows.length)} rows with the current filters.`);
   }catch(e){t.remove();toast('err','Excel export failed',esc(e.message||String(e)));}
 });
@@ -2271,7 +2390,7 @@ function buildModel(files){
   const any=k=>files.some(f=>f.map[k]!=null),all=k=>files.every(f=>f.map[k]!=null);
   const stateFile=files.find(f=>f.map.state!=null);
   DATA={n:keep.length,...D,cats:list.cat,subs:list.sub,prodNames:list.prod,custIds:list.cust,custNames,states:list.state,cities:list.city,genders:list.gender,ages:list.age,pays:list.pay,ships:list.ship,srcs:list.src,monNames:MONTHS.slice(),
-    dateMin:fmtK(minK),dateMax:fmtK(maxK),
+    dateMin:fmtK(minK),dateMax:fmtK(maxK),kMin:minK,kMax:maxK,
     labels:{state:stateFile?stateFile.headers[stateFile.map.state]:'Region'},
     /* dimensions: shown if any file has them (rows without → "Unknown"); measures: only if every file has them */
     has:{cat:any('cat'),sub:any('sub'),prod:any('prod'),cust:any('cust'),state:any('state'),city:any('city'),gender:any('gender'),age:any('ageGroup')||any('age'),pay:any('pay'),ship:any('ship'),
@@ -2410,7 +2529,7 @@ function rebuild(reset){
   Object.keys(charts).forEach(k=>{charts[k].destroy();delete charts[k];});
   document.body.classList.remove('nodata');
   initLookups();
-  if(reset||(state.year!=='All'&&!YEARS.includes(+state.year)))state.year=defaultYear();
+  if(reset||!validPeriod(state.year))state.year=defaultYear();
   if(reset||(cmp.year!=='All'&&!YEARS.includes(+cmp.year)))cmp.year=defaultYear();
   if(reset)document.querySelectorAll('.card[data-view]').forEach(c=>{const vw=c.querySelector('.vw');setCardView(c,vw.dataset.default||vw.dataset.views.split(' ')[0]);});
   applyAvailability();buildSelects();buildYear();
@@ -2756,7 +2875,7 @@ async function persistFiles(){
 }
 function uiState(){
   const filters={};for(const k in DIMS)filters[k]=state[k]==='All'?'All':DATA[DIMS[k][1]][+state[k]];
-  return {v:SV,sig:dataSig(),year:String(state.year),filters,view,cmp:{year:String(cmp.year),metric:cmp.metric},dtSize:dt.size,dtCols:dt.cols,
+  return {v:SV,sig:dataSig(),year:String(state.year),cmpMode,discMode,filters,view,cmp:{year:String(cmp.year),metric:cmp.metric},dtSize:dt.size,dtCols:dt.cols,
           prefs:{currency:curManual?CUR:null,theme:root.dataset.theme||null}};
 }
 /* Currency and theme are preferences, not tied to a dataset: applied whatever data is loaded. */
@@ -2778,7 +2897,9 @@ async function restoreUI(){
   if(u.sig!==dataSig()){cur=compute();render();return false;} // filters were saved for different data: ignore them
   for(const k in DIMS){const name=u.filters&&u.filters[k];if(!name||name==='All')continue;
     const i=DATA[DIMS[k][1]].indexOf(name);if(i>=0)state[k]=String(i);}
-  if(u.year==='All'||YEARS.includes(+u.year))state.year=u.year;
+  if(validPeriod(u.year))state.year=u.year;
+  if(CMP_NAMES[u.cmpMode])cmpMode=u.cmpMode;
+  if(u.discMode==='mix'||u.discMode==='all'){discMode=u.discMode;$('discMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.m===discMode)));}
   if(u.cmp){if(u.cmp.year==='All'||YEARS.includes(+u.cmp.year))cmp.year=u.cmp.year;if(['sales','profit','orders'].includes(u.cmp.metric))cmp.metric=u.cmp.metric;}
   if(Array.isArray(u.dtCols)){const ok=u.dtCols.filter(h=>RAW.headers.includes(h));dt.cols=ok.length?ok:null;}
   if([25,50,100].includes(u.dtSize)){dt.size=u.dtSize;$('dtSize').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===dt.size)));}
