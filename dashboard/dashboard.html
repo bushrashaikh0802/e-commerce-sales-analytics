@@ -215,6 +215,20 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .dd-opt.all.sel-on{color:var(--accent-ink)}
 .dd-sep{height:1px;background:var(--border);margin:4px 6px;flex:none}
 .dd-empty{padding:14px 10px;font-size:12.5px;color:var(--text-3);text-align:center}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 28px 10px}
+.chips[hidden]{display:none}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 11px;border-radius:999px;font-size:12.5px;
+  background:var(--accent-soft);color:var(--accent-ink);border:1px solid transparent;max-width:100%}
+.fchip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.fchip span{opacity:.8;white-space:nowrap}
+.fchip button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.fchip button:hover,.fchip button:focus-visible{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.chips .clear-all{border:0;background:none;color:var(--text-2);font-size:12.5px;font-weight:500;cursor:pointer;padding:4px 8px;border-radius:8px}
+.chips .clear-all:hover{color:var(--text);background:var(--hover)}
+[data-f]{cursor:pointer}
+.bl-row[data-f]:hover .name em,.pl-row[data-f]:hover .n{color:var(--accent-ink)}
+[data-f].is-on{background:var(--accent-soft);border-radius:10px}
+@media (max-width:640px){.chips{padding:0 16px 8px}}
 .reset-btn{border:0;background:none;color:var(--text-2);font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px}
 .reset-btn:hover{color:var(--text);background:var(--hover)}
 .reset-btn[disabled]{opacity:.4;cursor:default;background:none}
@@ -761,7 +775,9 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Gender</span><b class="dd-val">All</b></button><select id="f-gender"></select></div>
         <div class="dd"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false"><span>Payment</span><b class="dd-val">All</b></button><select id="f-pay"></select></div>
         <button class="reset-btn" id="reset"><span data-ic="reset" data-sz="14"></span>Reset</button>
+        <button class="reset-btn" id="shareBtn" title="Copy a link to this view. It holds your filter choices only, never your data."><span data-ic="link" data-sz="14"></span>Copy link</button>
       </div>
+      <div class="chips" id="chips" role="group" aria-label="Active filters" hidden></div>
     </header>
 
     <main class="content" id="content">
@@ -1079,6 +1095,7 @@ const P={
   pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   dollar:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   rupee:'<path d="M6 3h12M6 8h12M6 13h3M9 13c6.667 0 6.667-10 0-10M6 13l8.5 8"/>',
@@ -1223,18 +1240,7 @@ Chart.register({id:'crosshair',afterDatasetsDraw(c,_a,o){
 }});
 
 const charts={};
-/* Drill-down: clicking a bar or slice applies that value as a filter. */
-const DRILL={catPie:'cat',catBar:'cat',subBar:'sub',prodBar:'prod',stateBar:'state',ageBar:null};
-Chart.register({id:'drill',afterEvent(c,args){
-  const dim=DRILL[c.canvas.id];if(!dim)return;
-  const ev=args.event,hit=c.getElementsAtEventForMode(ev.native,'nearest',{intersect:true},false);
-  if(ev.type==='mousemove'){c.canvas.style.cursor=hit.length?'pointer':'';return;}
-  if(ev.type!=='click'||!hit.length)return;
-  const label=c.data.labels[hit[0].index],list=DATA[DIMS[dim][1]],code=list.indexOf(label);
-  if(code<0)return;                                  /* "Other (n)" buckets are not drillable */
-  const sl=$(DIMS[dim][0]);sl.value=String(code);sl.dispatchEvent(new Event('change'));
-  toast('info','Filtered to '+esc(label),'Clicked in the chart. Use Reset to clear.',3500);
-}});
+/* Click-to-filter lives in CLICK / setFilter (below). */
 const CTYPE={},lastCfg={};          /* Line/Bar choice for time-series cards; last config to redraw on switch */
 function clearTip(c){if(c.tooltip&&c.tooltip.getActiveElements().length){c.tooltip.setActiveElements([],{x:0,y:0});c.setActiveElements([]);return true;}return false;}
 /* Same data, other chart type (time series only): solid bars <-> lines. */
@@ -1307,17 +1313,19 @@ function refreshViews(only){
     /* slice counts are current only after a full render (no "only"): check the donut then */
     if(db&&DATA&&!only){const n=donutCount(id),ok=n>=2&&n<=MAX_SLICES;db.hidden=!ok;
       db.title=ok?'Show as donut chart':'Donut needs 2–'+MAX_SLICES+' slices';
-      if(!ok&&card.dataset.view==='donut'){setCardView(card,vw.dataset.views.split(' ')[0]);return;}}
+      /* a filter can leave too few/many slices: fall back for now, and return to the donut once it fits again */
+      if(!ok&&card.dataset.view==='donut'){setCardView(card,vw.dataset.views.split(' ')[0],true);return;}
+      if(ok&&card.dataset.pref==='donut'&&card.dataset.view!=='donut'){setCardView(card,'donut',true);return;}}
     const v=card.dataset.view;
     if(v==='table'){const t=tables[id];card.querySelector('.tv-wrap').innerHTML=t?tableHTML(t):'<div class="cap">No data</div>';}
     else if(v==='donut'&&!card.querySelector('.pv-own'))drawPie(id,card);
   });
 }
 const refreshTables=()=>refreshViews();
-function setCardView(card,v){
+function setCardView(card,v,auto){
   const vw=card.querySelector('.vw'),id=vw.dataset.tv,views=vw.dataset.views.split(' ');
   if(!views.includes(v))v=views[0];
-  card.dataset.view=v;
+  card.dataset.view=v;if(!auto)card.dataset.pref=v;     /* pref = the view the user chose */
   vw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
   if(DATA)hideTips();
   if((v==='line'||v==='bar')&&views.includes('line')&&views.includes('bar')&&CTYPE[id]!==v){CTYPE[id]=v;if(lastCfg[id])upsert(id,lastCfg[id]);}
@@ -1542,6 +1550,7 @@ function syncFilterUI(){
   const cd=$('f-cmp').closest('.dd');cd.querySelector('.dd-val').textContent=CMP_NAMES[cmpMode];
   cd.style.display=period().kind==='all'||yd.style.display==='none'?'none':'';cd.querySelector('.sel').classList.toggle('on',cmpMode!=='prev');
   $('reset').disabled=cmpMode==='prev'&&Object.keys(state).every(k=>state[k]===(k==='year'?defaultYear():'All'));
+  renderChips();writeURL();
 }
 
 /* ---------------- aggregation ---------------- */
@@ -1634,6 +1643,79 @@ function renderKPIs(idx,years,m){
 $('discMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===discMode)return;discMode=b.dataset.m;
   $('discMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderDisc(discBands(cur.idx));saveUISoon();});
 
+/* ---------------- click a chart, bar or legend row to filter by it ---------------- */
+const CLICK={};   /* chart canvas id → (index) => [dimension, code] or ['period', value] */
+function setFilter(dim,code){
+  if(dim==='period'){state.year=state.year===code?defaultYear():code;buildYear();update();return;}
+  if(!(dim in DIMS))return;
+  const v=String(code);state[dim]=state[dim]===v?'All':v;          /* clicking the active value clears it */
+  if(dim==='cat'&&state.sub!=='All'&&state.cat!=='All'&&!subCats[+state.sub].has(+state.cat))state.sub='All';
+  buildSelects();update();
+}
+Chart.defaults.onClick=(e,els,chart)=>{const f=CLICK[chart.canvas.id];if(!f||!els.length)return;const r=f(els[0].index);if(r){hideTips();setFilter(r[0],r[1]);}};
+Chart.register({id:'clickCursor',afterEvent(chart,args){
+  if(!CLICK[chart.canvas.id])return;
+  const els=chart.getElementsAtEventForMode(args.event,'nearest',{intersect:true},false);
+  chart.canvas.style.cursor=els.length&&CLICK[chart.canvas.id](els[0].index)?'pointer':'';
+}});
+/* HTML rows (payment list, gender split, category legend) carry data-f="dim:code" */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-f]');if(!el||!DATA)return;const [d,c]=el.dataset.f.split(':');hideTips();setFilter(d,+c);});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-f]')){e.preventDefault();e.target.click();}});
+
+/* ---------------- active-filter chips ---------------- */
+const DIM_NAMES={src:'Company',mon:'Month',cat:'Category',sub:'Sub-category',prod:'Product',state:null,gender:'Gender',pay:'Payment'};
+function renderChips(){
+  const el=$('chips');if(!DATA){el.hidden=true;return;}
+  const c=[];
+  if(state.year!==defaultYear())c.push(['period','Period',periodName()]);
+  if(cmpMode!=='prev'&&period().kind!=='all')c.push(['cmp','Compare',CMP_NAMES[cmpMode]]);
+  for(const k in DIMS)if(state[k]!=='All')c.push([k,DIM_NAMES[k]||DATA.labels.state,DATA[DIMS[k][1]][+state[k]]]);
+  el.hidden=!c.length;
+  el.innerHTML=c.map(([k,l,v])=>`<span class="fchip"><span>${esc(l)}:</span><b title="${esc(v)}">${esc(v)}</b><button type="button" data-clear="${k}" aria-label="Remove ${esc(l)} filter">${ic('x',13)}</button></span>`).join('')+
+    (c.length>1?'<button type="button" class="clear-all" data-clear="*">Clear all</button>':'');
+}
+$('chips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-clear]');if(!b)return;const k=b.dataset.clear;
+  if(k==='*'){resetAll();return;}
+  if(k==='period'){state.year=defaultYear();buildYear();}
+  else if(k==='cmp')cmpMode='prev';
+  else{state[k]='All';buildSelects();}
+  update();
+});
+
+/* ---------------- shareable link: filters live in the address (?period=2024&category=Electronics) ---------------- */
+const DIM_KEYS={src:'company',mon:'month',cat:'category',sub:'subcategory',prod:'product',state:'region',gender:'gender',pay:'payment'};
+const URL_KEYS=['period','cmp',...Object.values(DIM_KEYS)];
+const URL_IN=new URLSearchParams(location.search);let urlReady=false;
+function writeURL(){
+  if(!urlReady||!DATA)return;
+  const u=new URL(location.href);URL_KEYS.forEach(k=>u.searchParams.delete(k));
+  if(state.year!==defaultYear())u.searchParams.set('period',state.year);
+  if(cmpMode!=='prev')u.searchParams.set('cmp',cmpMode);
+  for(const k in DIM_KEYS)if(state[k]!=='All')u.searchParams.set(DIM_KEYS[k],DATA[DIMS[k][1]][+state[k]]);
+  const next=u.pathname+u.search+u.hash;
+  if(next!==location.pathname+location.search+location.hash)try{history.replaceState(history.state,'',next);}catch(e){}
+}
+/* once, after the first data load: a shared link wins over the filters saved in this browser */
+function applyURL(){
+  urlReady=true;
+  if(!URL_KEYS.some(k=>URL_IN.has(k))){writeURL();return;}
+  Object.keys(state).forEach(k=>state[k]='All');state.year=defaultYear();cmpMode='prev';
+  let miss=0;
+  const pv=URL_IN.get('period');if(pv!=null){if(validPeriod(pv))state.year=pv;else miss++;}
+  const cv=URL_IN.get('cmp');if(cv!=null){if(CMP_NAMES[cv])cmpMode=cv;else miss++;}
+  for(const k in DIM_KEYS){const v=URL_IN.get(DIM_KEYS[k]);if(v==null)continue;const i=DATA[DIMS[k][1]].indexOf(v);if(i>=0)state[k]=String(i);else miss++;}
+  if(state.sub!=='All'&&state.cat!=='All'&&!subCats[+state.sub].has(+state.cat))state.sub='All';
+  if(view!=='dash')setView('dash');
+  buildSelects();buildYear();update();
+  if(miss)toast('info','Some filters in the link were skipped',`${miss} value${miss>1?'s are':' is'} not in the data loaded here.`);
+}
+$('shareBtn').addEventListener('click',async()=>{
+  writeURL();
+  try{await navigator.clipboard.writeText(location.href);toast('ok','Link copied','It opens this view with the same filters. It contains filter choices only, never your data.');}
+  catch(e){toast('info','Copy this link',`<input class="share-url" readonly value="${esc(location.href)}" style="width:100%;margin-top:6px" onfocus="this.select()">`,12000);}
+});
+
 /* ---------------- phone "more actions" menu ---------------- */
 function toggleMoreMenu(open){
   const m=$('moreMenu'),b=$('moreBtn');if(!m)return;
@@ -1706,6 +1788,7 @@ function renderInsights(idx,m,catSales,discAvg){
 
 /* ---------------- charts ---------------- */
 function renderTrend(m){
+  CLICK.trend=k=>{const a=Y0*12+m.w.start+k;return a>=DATA.kMin&&a<=DATA.kMax?['period','R:'+a+'-'+a]:null;};   /* drill into one month */
   const HP=DATA.has.profit;
   $('trendCap').textContent='Monthly totals · '+m.w.label;
   $('trendTitle').textContent=HP?'Revenue & profit trend':'Monthly sales trend';
@@ -1722,6 +1805,7 @@ function renderTrend(m){
 }
 function renderYearly(){
   if(!DATA.has.years2)return;
+  CLICK.yearBar=k=>YEARS[k]!=null?['period',String(YEARS[k])]:null;
   const HP=DATA.has.profit,ys=YEARS,Y=cur.years,s=ys.map(y=>Y[y]?Y[y].s:0),p=ys.map(y=>Y[y]?Y[y].p:0),os=ys.map(y=>Y[y]?Y[y].o:new Set());
   const PP=period(),on=y=>PP.kind==='all'||(y*12+11>=PP.from&&y*12<=PP.to),shade=c=>ys.map(y=>on(y)?c:hexA(c,.3));
   const ds=[{label:'Sales',data:s,backgroundColor:shade(K.s[0]),_col:K.s[0],borderRadius:4,maxBarThickness:34,categoryPercentage:.7,barPercentage:.9}];
@@ -1743,12 +1827,14 @@ function hbar(id,labels,values,color,fmtTable){
 function renderSub(idx){
   const t=groupSum(idx,'sub','sales',DATA.subs.length),tot=t.reduce((a,b)=>a+b,0);
   const top=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+  CLICK.subBar=k=>top[k]?['sub',top[k].i]:null;
   hbar('subBar',top.map(d=>DATA.subs[d.i]),top.map(d=>d.v),K.s[0]);
   tables.subBar={head:['Sub-category','Category','Revenue','Share'],rows:top.map(d=>[DATA.subs[d.i],[...subCats[d.i]].map(c=>DATA.cats[c]).join(', '),money(d.v),pct(d.v/tot*100)])};
 }
 function renderProd(idx){
   const t=groupSum(idx,'prod','sales',DATA.prodNames.length),q=groupSum(idx,'prod','qty',DATA.prodNames.length);
   const top=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+  CLICK.prodBar=k=>top[k]?['prod',top[k].i]:null;
   hbar('prodBar',top.map(d=>DATA.prodNames[d.i]),top.map(d=>d.v),K.s[0]);
   tables.prodBar={head:['Product','Revenue','Units'],rows:top.map(d=>[DATA.prodNames[d.i],money(d.v),nf.format(q[d.i])])};
 }
@@ -1756,6 +1842,7 @@ function renderState(idx){
   const t=groupSum(idx,'state','sales',DATA.states.length),p=groupSum(idx,'state','profit',DATA.states.length),o=groupCount(idx,'state',DATA.states.length);
   const all=t.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v),top=all.slice(0,15);
   $('stateCap').textContent=all.length>15?`Top 15 of ${all.length}, ranked by revenue`:`All ${all.length}, ranked by revenue`;
+  CLICK.stateBar=k=>top[k]?['state',top[k].i]:null;
   hbar('stateBar',top.map(d=>DATA.states[d.i]),top.map(d=>d.v),K.s[0]);
   tables.stateBar={head:[DATA.labels.state,'Revenue','Profit','Margin','Orders'],rows:all.map(d=>[DATA.states[d.i],money(d.v),money(p[d.i]),pct(p[d.i]/d.v*100),nf.format(o[d.i])])};
 }
@@ -1836,7 +1923,7 @@ function renderScatter(idx){
 function barList(el,rows){
   const max=Math.max(...rows.map(r=>r.v),1);
   $(el).innerHTML=rows.map(r=>`
-    <div class="bl-row" data-tip="${esc(r.tip)}">
+    <div class="bl-row${r.f&&state[r.f.split(':')[0]]===r.f.split(':')[1]?' is-on':''}" data-tip="${esc(r.tip)}"${r.f?` data-f="${r.f}" tabindex="0" role="button" aria-label="Filter by ${esc(r.l)}"`:''}>
       <div class="name">${r.color?`<span class="dot" style="background:${r.color}"></span>`:''}<em title="${esc(r.l)}">${esc(r.l)}</em></div>
       <div class="amt">${r.fmt}<small>${r.share}</small></div>
       <div class="track"><i style="width:${(r.v/max*100).toFixed(2)}%;background:${r.color||K.s[0]}"></i></div>
@@ -1845,7 +1932,7 @@ function barList(el,rows){
 function renderPay(idx){
   const o=groupCount(idx,'pay',DATA.pays.length),s=groupSum(idx,'pay','sales',DATA.pays.length),tot=countOrders(idx);
   const rows=o.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v).map(d=>({
-    v:d.v,l:DATA.pays[d.i],fmt:nf.format(d.v),share:tot?pct(d.v/tot*100):'—',
+    v:d.v,l:DATA.pays[d.i],f:'pay:'+d.i,fmt:nf.format(d.v),share:tot?pct(d.v/tot*100):'—',
     tip:`<b>${esc(DATA.pays[d.i])}</b><br>${nf.format(d.v)} orders · ${money(s[d.i])}<br>AOV ${d.v?money(s[d.i]/d.v):'—'}`}));
   barList('payList',rows);
 }
@@ -1854,7 +1941,7 @@ function renderGender(idx){
   const cols=K.s;
   $('gender').innerHTML=
     `<div class="split" role="img" aria-label="Revenue split by gender">${s.map((v,i)=>v>0?`<div style="flex-grow:${v};background:${cols[i%8]}" data-tip="<b>${esc(DATA.genders[i])}</b><br>${money(v)} · ${pct(v/tot*100)}">${v/tot>.12?pct(v/tot*100,0):''}</div>`:'').join('')}</div>
-     <div class="split-legend">${s.map((v,i)=>`<div class="item"><div class="k"><i style="background:${cols[i%8]}"></i>${esc(DATA.genders[i])}</div>
+     <div class="split-legend">${s.map((v,i)=>`<div class="item${state.gender===String(i)?' is-on':''}" data-f="gender:${i}" tabindex="0" role="button" aria-label="Filter by ${esc(DATA.genders[i])}"><div class="k"><i style="background:${cols[i%8]}"></i>${esc(DATA.genders[i])}</div>
        <div class="v">${short(v)}</div><div class="s">${pct(v/tot*100)} of revenue · AOV ${o[i]?money(v/o[i]):'—'}</div></div>`).join('')}</div>`;
 }
 function renderCust(idx){
@@ -1879,11 +1966,12 @@ function squarify(items,W,H){
 }
 function renderCatPie(idx){
   const t=groupSum(idx,'cat','sales',DATA.cats.length),p=groupSum(idx,'cat','profit',DATA.cats.length),tot=t.reduce((a,b)=>a+b,0);
-  let items=t.map((v,i)=>({v,pr:p[i],l:DATA.cats[i],c:catColor(i)})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);
+  let items=t.map((v,i)=>({v,i,pr:p[i],l:DATA.cats[i],c:catColor(i)})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);
   const nCats=items.length;catSlices=nCats;
   if(items.length>8){const rest=items.slice(7);items=items.slice(0,7).concat([{v:rest.reduce((a,b)=>a+b.v,0),pr:rest.reduce((a,b)=>a+b.pr,0),l:'Other ('+rest.length+')',c:K.text3}]);}
   tables.catPie={head:['Category','Revenue','Share','Profit','Margin'],rows:t.map((v,i)=>({v,i})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v).map(o=>[DATA.cats[o.i],money(o.v),pct(o.v/tot*100),money(p[o.i]),pct(p[o.i]/o.v*100)])};
-  {const full=t.map((v,i)=>({v,i})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);hbar('catBar',full.map(o=>DATA.cats[o.i]),full.map(o=>o.v),full.map(o=>catColor(o.i)));}
+  CLICK.catPie=k=>items[k]&&items[k].i!=null?['cat',items[k].i]:null;
+  {const full=t.map((v,i)=>({v,i})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);CLICK.catBar=k=>full[k]?['cat',full[k].i]:null;hbar('catBar',full.map(o=>DATA.cats[o.i]),full.map(o=>o.v),full.map(o=>catColor(o.i)));}
   $('pieTotal').textContent=short(tot);
   $('pieCount').textContent=nCats+(nCats===1?' category':' categories');
   upsert('catPie',{type:'doughnut',data:{labels:items.map(o=>o.l),datasets:[{data:items.map(o=>o.v),
@@ -1892,7 +1980,7 @@ function renderCatPie(idx){
       plugins:{tooltip:{callbacks:{label:c=>{const o=items[c.dataIndex];return [' '+money(o.v)+' · '+pct(o.v/tot*100)].concat(DATA.has.profit?[' Profit '+money(o.pr)+' · margin '+pct(o.pr/o.v*100)]:[]);}}}},
       onHover:(e,els)=>highlightLegend(els.length?els[0].index:-1)}});
   $('pieLegend').innerHTML=items.map((o,k)=>`
-    <div class="pl-row" data-k="${k}"><i style="background:${o.c}"></i><span class="n" title="${esc(o.l)}">${esc(o.l)}</span>
+    <div class="pl-row${o.i!=null&&state.cat===String(o.i)?' is-on':''}" data-k="${k}"${o.i!=null?` data-f="cat:${o.i}" tabindex="0" role="button" aria-label="Filter by ${esc(o.l)}"`:''}><i style="background:${o.c}"></i><span class="n" title="${esc(o.l)}">${esc(o.l)}</span>
       <span class="v">${short(o.v)}</span><span class="s">${pct(o.v/tot*100,0)}</span></div>`).join('')||'<div class="cap">No data</div>';
 }
 function highlightLegend(k){
@@ -2964,7 +3052,7 @@ async function boot(){
     }
     sub.textContent='No data loaded · import a CSV file to begin';
   }catch(e){console.error(e);sub.textContent='No data loaded · import a CSV file to begin';}
-  finally{document.body.classList.remove('booting');setStatus();}
+  finally{document.body.classList.remove('booting');setStatus();if(DATA)applyURL();}
 }
 
 /* ---------------- boot ---------------- */
