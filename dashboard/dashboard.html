@@ -25,7 +25,7 @@ if(new URLSearchParams(location.search).get('embed')==='1')document.documentElem
   --bg:#f5f6fa; --bg-glass:rgba(245,246,250,.82);
   --surface:#ffffff; --surface-2:#f8f9fc; --hover:rgba(15,23,42,.045);
   --border:rgba(15,23,42,.08); --border-strong:rgba(15,23,42,.14);
-  --text:#121826; --text-2:#5b6475; --text-3:#8b93a3;
+  --text:#121826; --text-2:#5b6475; --text-3:#687083;
   --grid:#eceef3; --axis:#c9ced8;
   --accent:#257de0; --accent-ink:#1b64be; --accent-soft:rgba(37,125,224,.10); --accent-strong:#0f4a96;
   --pos:#006c10; --pos-soft:rgba(0,138,23,.10); --neg:#c42b2c; --neg-soft:rgba(220,60,61,.10);
@@ -42,7 +42,7 @@ if(new URLSearchParams(location.search).get('embed')==='1')document.documentElem
     --bg:#0b0d12; --bg-glass:rgba(11,13,18,.80);
     --surface:#14171e; --surface-2:#1a1e27; --hover:rgba(255,255,255,.05);
     --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.14);
-    --text:#eef1f6; --text-2:#a3abbb; --text-3:#6f7889;
+    --text:#eef1f6; --text-2:#a3abbb; --text-3:#8a93a5;
     --grid:#242833; --axis:#3a404c;
     --accent:#338ced; --accent-ink:#84b9f3; --accent-soft:rgba(51,140,237,.16); --accent-strong:#9dc8f7;
     --pos:#53c556; --pos-soft:rgba(83,197,86,.14); --neg:#eb6263; --neg-soft:rgba(235,98,99,.15);
@@ -58,7 +58,7 @@ if(new URLSearchParams(location.search).get('embed')==='1')document.documentElem
   --bg:#0b0d12; --bg-glass:rgba(11,13,18,.80);
   --surface:#14171e; --surface-2:#1a1e27; --hover:rgba(255,255,255,.05);
   --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.14);
-  --text:#eef1f6; --text-2:#a3abbb; --text-3:#6f7889;
+  --text:#eef1f6; --text-2:#a3abbb; --text-3:#8a93a5;
   --grid:#242833; --axis:#3a404c;
   --accent:#338ced; --accent-ink:#84b9f3; --accent-soft:rgba(51,140,237,.16); --accent-strong:#9dc8f7;
   --pos:#53c556; --pos-soft:rgba(83,197,86,.14); --neg:#eb6263; --neg-soft:rgba(235,98,99,.15);
@@ -144,6 +144,13 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .btn.primary{background:var(--accent);border-color:transparent;color:#fff}
 .btn.primary:hover{background:var(--accent-ink);background:color-mix(in srgb,var(--accent) 88%,#000)}
 .menu-btn{display:none}
+.more-wrap{position:relative;display:none}
+.more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;z-index:60;padding:6px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg)}
+.more-menu[hidden]{display:none}
+.more-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;
+  background:transparent;color:var(--text);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.more-menu button:hover,.more-menu button:focus-visible{background:var(--hover)}
 
 .filterbar{display:flex;align-items:center;gap:8px;padding:0 28px 12px;flex-wrap:wrap}
 .seg{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:3px;gap:2px}
@@ -213,7 +220,8 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .sec-head p{margin:3px 0 0 37px;font-size:12.5px;color:var(--text-2)}
 
 /* KPI tiles */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(var(--kc,6),minmax(0,1fr));gap:14px;margin-bottom:14px}
+@media (max-width:1380px){.kpis{grid-template-columns:repeat(var(--kc2,3),minmax(0,1fr))}}
 .kpi{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
   padding:16px 16px 12px;display:flex;flex-direction:column;min-width:0;
@@ -232,17 +240,30 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .kpi .spark svg{width:100%;height:34px;display:block;overflow:visible}
 
 /* Insight cards */
-.insights{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:14px;margin-bottom:14px}
+/* Highlights: one panel, items separated by hairlines (each item draws its right and bottom line;
+   the panel clips the outer ones, so any item count tiles cleanly) */
+.insights{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));margin-bottom:14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.insights:empty{display:none}
 @media (max-width:1100px){.insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.insights{grid-template-columns:minmax(0,1fr)}}
 .insight{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
-  padding:14px 16px;display:flex;gap:12px;align-items:flex-start;min-width:0;
+  padding:14px 18px;display:flex;gap:12px;align-items:flex-start;min-width:0;
+  box-shadow:1px 0 0 var(--border),0 1px 0 var(--border);
 }
 .insight .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent-ink)}
 .insight .k{font-size:11.5px;color:var(--text-3);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
 .insight .v{font-size:14.5px;font-weight:650;margin-top:1px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .insight .d{font-size:12px;color:var(--text-2);margin-top:1px}
+@media (max-width:640px){
+  .insight{padding:12px 12px;gap:0}
+  .insight .ico{display:none}
+  .insight .k{font-size:10.5px;letter-spacing:.3px}
+  .insight .v{font-size:13.5px}
+  .insight .d{font-size:11.5px}
+}
+
+/* Figures line up in columns */
+.content{font-variant-numeric:tabular-nums}
 
 /* Card grid */
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
@@ -297,6 +318,11 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .tbl .num{text-align:right}
 .rank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);font-size:11px;font-weight:600;margin-right:9px}
 .tbl tr:nth-child(-n+3) .rank{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
+#custTbl .cn{font-weight:600}
+#custTbl .cid{display:block;color:var(--text-3);font-size:11.5px;line-height:1.3}
+#custTbl td:first-child>span:last-child{display:inline-block;vertical-align:middle}
+#custTbl .rank{vertical-align:middle}
+@media (max-width:640px){#custTbl .cid{display:none}}
 .minibar{height:6px;border-radius:3px;background:var(--hover);overflow:hidden;min-width:60px}
 .minibar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 
@@ -333,8 +359,8 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .fc-row span{color:var(--text-2)}
 .fc-row b{text-align:right;font-variant-numeric:tabular-nums}
 .fc-note{font-size:12px;color:var(--text-3);line-height:1.5}
-.seg-list{display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:var(--h,300px)}
-.sg-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:9px 10px;border-radius:10px}
+.seg-list{display:flex;flex-direction:column;gap:2px}
+.sg-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:7px 10px;border-radius:10px}
 .sg-row:hover{background:var(--hover)}
 .sg-row i{width:10px;height:10px;border-radius:3px;margin-top:4px}
 .sg-row .n{font-size:13px;font-weight:600}
@@ -356,6 +382,9 @@ html.embedded .sidebar,html.embedded .menu-btn{display:none!important}
 .pl-row:hover,.pl-row.hl{background:var(--hover)}
 .pie-legend.dim .pl-row:not(.hl){opacity:.45}
 .pl-row i{width:12px;height:12px;border-radius:4px}
+.cat-comp .pie-wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px}
+.cat-comp .pl-row{grid-template-columns:12px minmax(0,1fr) auto 44px;gap:8px;padding:7px 8px}
+@media (max-width:640px){.cat-comp .pie-wrap{grid-template-columns:minmax(0,1fr)}}
 .pl-row .n{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-row .v{font-size:13px;font-weight:600;text-align:right}
 .pl-row .s{font-size:12px;color:var(--text-2);text-align:right;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:1px 0;text-align:center}
@@ -608,7 +637,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
 @media (max-width:1500px){#exportXlsxBtn .export-label{display:none}}
 @media (max-width:1580px){.file-chip{display:none}}
 @media (max-width:1380px){.report-label{display:none}}
-@media (max-width:1180px){.chip-count{display:none}}
+@media (max-width:1380px){.chip-count{display:none}}
 @media (max-width:900px){.view-tabs{display:none}}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -630,13 +659,26 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
   .filterbar::-webkit-scrollbar{display:none}
   .filterbar>*{flex:none}
   .content{padding:18px 16px 32px}
-  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  #reportBtn,#importBtn,#exportXlsxBtn{display:none}
+  .more-wrap{display:inline-flex}
+  .filterbar{padding-right:32px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .kpi{padding:13px 13px 10px}
   .kpi .val{font-size:21px}
   .card{padding:15px 14px}
   .card-head{flex-wrap:wrap}
   .sec-head p{margin-left:0}
   .section{scroll-margin-top:120px}
+}
+@media (max-width:480px){
+  #custTbl th:nth-child(4),#custTbl td:nth-child(4){display:none}
+  .ship .barcell .minibar{display:none}
+  .ship .barcell b{min-width:0}
+  #shipTbl th[style]{width:auto!important}
+  #custTbl,#shipTbl{font-size:12px}
+  #custTbl th,#custTbl td,#shipTbl th,#shipTbl td{padding-left:5px;padding-right:5px}
+  #custTbl td:first-child{white-space:normal}
+  #custTbl .rank{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -690,6 +732,12 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
         <button class="btn" id="reportBtn" title="Generate an executive summary report (print or save as PDF)"><span data-ic="report" data-sz="16"></span><span class="report-label">Report</span></button>
         <button class="btn" id="importBtn" title="Import orders from a CSV or Excel (.xlsx) file"><span data-ic="upload" data-sz="16"></span><span class="import-label">Import</span></button>
         <button class="btn" id="exportXlsxBtn" title="Download the filtered orders as an Excel workbook"><span data-ic="table" data-sz="16"></span><span class="export-label">Excel</span></button>
+        <div class="more-wrap"><button class="btn icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu"><span data-ic="more"></span></button>
+          <div class="more-menu" id="moreMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-proxy="reportBtn"><span data-ic="report" data-sz="16"></span>Report</button>
+            <button type="button" role="menuitem" data-proxy="importBtn"><span data-ic="upload" data-sz="16"></span>Import data</button>
+            <button type="button" role="menuitem" data-proxy="exportXlsxBtn"><span data-ic="table" data-sz="16"></span>Export Excel</button>
+          </div></div>
         <button class="btn primary" id="exportBtn" title="Download the filtered orders as CSV"><span data-ic="download" data-sz="16"></span><span class="export-label">Export CSV</span></button>
       </div>
       <div class="data-status" id="dataStatus" role="status" aria-live="polite" hidden><span class="ds-dot" aria-hidden="true"></span><span id="dsText"></span><button type="button" class="ds-clear" id="clearData" hidden>Clear my data</button></div>
@@ -768,11 +816,7 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
       <section class="section" id="sec-products">
         <div class="sec-head"><div><h2><span class="badge" data-ic="box" data-sz="16"></span>Products</h2><p>What sells, and how revenue splits across the catalogue.</p></div></div>
         <div class="grid">
-          <div data-need="cat" class="card span-5" style="--h:300px">
-            <div class="card-head"><div><h3>Sales by category</h3><div class="cap">Revenue and share of total</div></div></div>
-            <div class="barlist" id="catList"></div>
-          </div>
-          <div data-need="cat" class="card span-7" style="--h:300px">
+          <div data-need="cat" class="card span-6 cat-comp" style="--h:300px">
             <div class="card-head"><div><h3>Category composition</h3><div class="cap">Share of revenue by category · hover a slice or name</div></div>
               <div class="tools"><div class="vw" data-tv="catPie" data-views="bar donut table" data-default="donut"></div></div></div>
             <div class="chart"><canvas id="catBar" role="img" aria-label="Revenue by category bar chart"></canvas></div>
@@ -783,13 +827,13 @@ body.view-compare #content>.section,body.view-compare .filterbar,body.view-compa
             </div>
             <div class="tv-wrap" data-for="catPie"></div>
           </div>
-          <div data-need="sub" class="card span-6" style="--h:340px">
+          <div data-need="sub" class="card span-6" style="--h:300px">
             <div class="card-head"><div><h3>Top sub-categories</h3><div class="cap">Top 10 by revenue</div></div>
               <div class="tools"><div class="vw" data-tv="subBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="subBar" role="img" aria-label="Top sub-categories bar chart"></canvas></div>
             <div class="tv-wrap" data-for="subBar"></div>
           </div>
-          <div data-need="prod" class="card span-6" style="--h:340px">
+          <div data-need="prod" class="card span-12" style="--h:320px">
             <div class="card-head"><div><h3>Top products</h3><div class="cap">Top 10 by revenue</div></div>
               <div class="tools"><div class="vw" data-tv="prodBar" data-views="bar table"></div></div></div>
             <div class="chart"><canvas id="prodBar" role="img" aria-label="Top products bar chart"></canvas></div>
@@ -1026,6 +1070,7 @@ const P={
   pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   dollar:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   rupee:'<path d="M6 3h12M6 8h12M6 13h3M9 13c6.667 0 6.667-10 0-10M6 13l8.5 8"/>',
   euro:'<path d="M4 10h12M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
@@ -1089,6 +1134,7 @@ const pct=(v,d=1)=>(isFinite(v)?v:0).toFixed(d)+'%';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* One rule for long names everywhere: cut with an ellipsis (full name in the tooltip / title). */
 const LBL=22,LBL_V=12;
+const lblFor=ch=>ch&&ch.width<520?Math.max(10,Math.floor(ch.width/30)):LBL;   /* label length for horizontal bars */
 const clip=(s,n=LBL)=>{s=String(s);return s.length>n?s.slice(0,n-1).trimEnd()+'…':s;};
 /* Vertical bars: wrap on spaces onto two lines, ellipsis on the second. */
 function wrap2(s,n=LBL_V){s=String(s);if(s.length<=n)return s;const w=s.split(' ');let a='',i=0;
@@ -1493,6 +1539,8 @@ function renderKPIs(idx,years,m){
     H.profit&&{lab:'Profit margin',ico:'percent',val:pct(margin),d:a&&b?deltaPill(a.mg,b.mg,true):'',sp:mMg,
       tip:`<b>Profit margin</b><br>Total profit ÷ total sales × 100<br>${money(profit)} ÷ ${money(sales)} = ${pct(margin)}`}
   ].filter(Boolean);
+  /* one row when there is room, otherwise balanced rows (6 → 3+3, 5 → 3+2, 4 → 2+2) */
+  $('kpis').style.setProperty('--kc',cards.length);$('kpis').style.setProperty('--kc2',cards.length===4?2:Math.min(cards.length,3));
   $('kpis').innerHTML=cards.map(k=>`
     <div class="kpi">
       <div class="top"><span class="lab${k.tip?' has-formula':''}"${k.tip?` data-tip="${esc(k.tip)}" tabindex="0"`:''}>${k.lab}</span><span class="ico">${ic(k.ico,15)}</span></div>
@@ -1501,6 +1549,20 @@ function renderKPIs(idx,years,m){
       <div class="spark">${sparkline(k.sp,K.accent)}</div>
     </div>`).join('');
 }
+
+/* ---------------- phone "more actions" menu ---------------- */
+function toggleMoreMenu(open){
+  const m=$('moreMenu'),b=$('moreBtn');if(!m)return;
+  open=open==null?m.hidden:open;m.hidden=!open;b.setAttribute('aria-expanded',String(open));
+  if(open)m.querySelector('button')?.focus();
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#moreBtn')){toggleMoreMenu();return;}
+  const it=e.target.closest('#moreMenu [data-proxy]');
+  if(it){toggleMoreMenu(false);$(it.dataset.proxy).click();return;}
+  if(!e.target.closest('#moreMenu'))toggleMoreMenu(false);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('moreMenu')&&!$('moreMenu').hidden){toggleMoreMenu(false);$('moreBtn').focus();}});
 
 /* ---------------- insights ---------------- */
 const topKnown=(arr,labels)=>{let b=-1;arr.forEach((v,i)=>{if(labels[i]!=='Unknown'&&v>0&&(b<0||v>arr[b]))b=i;});return b;};
@@ -1574,7 +1636,7 @@ function hbar(id,labels,values,color,fmtTable){
   upsert(id,{type:'bar',data:{labels,datasets:[{data:values,backgroundColor:color,hoverBackgroundColor:Array.isArray(color)?color:hexA(color.startsWith('#')?color:K.accent,.8),borderRadius:4,maxBarThickness:16,categoryPercentage:.78,barPercentage:.9}]},
     options:{indexAxis:'y',layout:{padding:{right:56}},
       plugins:{endLabels:{enabled:true,fmt:v=>short(v)},tooltip:{displayColors:false,callbacks:{label:c=>money(c.raw)}}},
-      scales:{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v));}},rest:{border:{display:false}}})}}});
+      scales:{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v),lblFor(this.chart));}},rest:{border:{display:false}}})}}});
 }
 function renderSub(idx){
   const t=groupSum(idx,'sub','sales',DATA.subs.length),tot=t.reduce((a,b)=>a+b,0);
@@ -1664,13 +1726,6 @@ function barList(el,rows){
       <div class="track"><i style="width:${(r.v/max*100).toFixed(2)}%;background:${r.color||K.s[0]}"></i></div>
     </div>`).join('')||'<div class="cap">No data</div>';
 }
-function renderCatList(catSales,idx){
-  const tot=catSales.reduce((a,b)=>a+b,0),p=groupSum(idx,'cat','profit',DATA.cats.length);
-  const rows=catSales.map((v,i)=>({v,i})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v).map(d=>({
-    v:d.v,l:DATA.cats[d.i],color:catColor(d.i),fmt:short(d.v),share:tot?pct(d.v/tot*100):'—',
-    tip:`<b>${esc(DATA.cats[d.i])}</b><br>Revenue ${money(d.v)}<br>Profit ${money(p[d.i])} · margin ${d.v?pct(p[d.i]/d.v*100):'—'} (profit ÷ sales)`}));
-  barList('catList',rows);
-}
 function renderPay(idx){
   const o=groupCount(idx,'pay',DATA.pays.length),s=groupSum(idx,'pay','sales',DATA.pays.length),tot=countOrders(idx);
   const rows=o.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v).map(d=>({
@@ -1693,7 +1748,7 @@ function renderCust(idx){
   const rows=[...t.entries()].filter(([c])=>c!==DATA.unkCust).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const max=rows.length?rows[0][1]:1;
   $('custTbl').innerHTML='<thead><tr><th>Customer</th><th class="num">Orders</th><th class="num">Avg order</th><th style="width:28%">Revenue</th><th class="num"></th></tr></thead><tbody>'+
-    rows.map(([c,v],r)=>`<tr><td><span class="rank">${r+1}</span>${esc(DATA.custIds[c])}</td><td class="num">${o.get(c)}</td><td class="num">${money(v/o.get(c))}</td>
+    rows.map(([c,v],r)=>`<tr><td><span class="rank">${r+1}</span>${DATA.custNames&&DATA.custNames[c]?`<span><span class="cn">${esc(DATA.custNames[c])}</span><small class="cid">${esc(DATA.custIds[c])}</small></span>`:esc(DATA.custIds[c])}</td><td class="num">${o.get(c)}</td><td class="num">${money(v/o.get(c))}</td>
       <td><div class="minibar"><i style="width:${(v/max*100).toFixed(1)}%"></i></div></td><td class="num"><b>${money(v)}</b></td></tr>`).join('')+'</tbody>';
 }
 function squarify(items,W,H){
@@ -2031,7 +2086,7 @@ function render(){
   const m=monthly(idx),catSales=groupSum(idx,'cat','sales',DATA.cats.length),bands=discBands(idx),H=DATA.has;
   renderKPIs(idx,cur.years,m);renderInsights(idx,m,catSales,bands);
   renderTrend(m);renderYearly();
-  if(H.cat){renderCatList(catSales,idx);renderCatPie(idx);renderHeat(idx);}
+  if(H.cat){renderCatPie(idx);renderHeat(idx);}
   if(H.sub)renderSub(idx);
   if(H.prod)renderProd(idx);
   if(H.cust)renderCust(idx);
@@ -2175,7 +2230,8 @@ function buildModel(files){
   const multi=files.length>1,U=[],uIdx=new Map();
   if(multi){U.push('Company');uIdx.set('\u0000company',0);}
   files.forEach(f=>f.headers.forEach(h=>{if(!uIdx.has(h)){uIdx.set(h,U.length);U.push(h);}}));
-  const keep=[],ordDict=new Map();let ordSeq=0,minK=Infinity,maxK=-Infinity;
+  const keep=[],ordDict=new Map(),custNames=[];let ordSeq=0,minK=Infinity,maxK=-Infinity;
+  const NAME_H=['customername','clientname','buyername','fullname','name'];
   const stats=[];
   files.forEach((f,fi)=>{
     const map=f.map,has=k=>map[k]!=null,val=(r,k)=>has(k)?r[map[k]]:'';
@@ -2183,6 +2239,7 @@ function buildModel(files){
     let discMax=0;if(has('disc'))for(let k=0;k<Math.min(f.rows.length,3000);k++){const v=toNum(f.rows[k][map.disc]);if(v>discMax)discMax=v;}
     const discScale=discMax>0&&discMax<=1?100:1;
     const src=code('src',f.label),cols=f.headers.map(h=>uIdx.get(h));
+    const nh=f.headers.map(normH),nameJ=has('cust')?(NAME_H.map(x=>nh.indexOf(x)).find(j=>j>=0&&j!==map.cust)??-1):-1;
     let kept=0,skipped=0;
     for(const r of f.rows){
       let y,mo;
@@ -2197,6 +2254,7 @@ function buildModel(files){
       let profit=has('profit')?toNum(r[map.profit]):has('cost')?sales-toNum(r[map.cost]):0;if(!isFinite(profit))profit=0;
       D.year.push(y);D.month.push(mo);D.mon.push(mo-1);D.sales.push(sales);D.profit.push(profit);D.qty.push(isFinite(q)?q:0);D.disc.push(disc);
       for(const d of ['cat','sub','prod','cust','state','city','gender','pay','ship'])D[d].push(code(d,val(r,d)));
+      if(nameJ>=0){const c=D.cust[D.cust.length-1];if(custNames[c]==null){const nm=String(r[nameJ]??'').trim();if(nm)custNames[c]=nm;}}
       const ag=has('ageGroup')?val(r,'ageGroup'):has('age')&&isFinite(toNum(val(r,'age')))?ageBand(toNum(val(r,'age'))):'';
       D.age.push(code('age',ag));D.src.push(src);
       if(has('order')&&String(r[map.order]??'').trim()){const key=fi+'\u0001'+String(r[map.order]).trim();let o=ordDict.get(key);if(o===undefined){o=ordSeq++;ordDict.set(key,o);}D.ord.push(o);}
@@ -2212,7 +2270,7 @@ function buildModel(files){
   const fmtK=k=>MONTHS[k%12]+' '+Math.floor(k/12);
   const any=k=>files.some(f=>f.map[k]!=null),all=k=>files.every(f=>f.map[k]!=null);
   const stateFile=files.find(f=>f.map.state!=null);
-  DATA={n:keep.length,...D,cats:list.cat,subs:list.sub,prodNames:list.prod,custIds:list.cust,states:list.state,cities:list.city,genders:list.gender,ages:list.age,pays:list.pay,ships:list.ship,srcs:list.src,monNames:MONTHS.slice(),
+  DATA={n:keep.length,...D,cats:list.cat,subs:list.sub,prodNames:list.prod,custIds:list.cust,custNames,states:list.state,cities:list.city,genders:list.gender,ages:list.age,pays:list.pay,ships:list.ship,srcs:list.src,monNames:MONTHS.slice(),
     dateMin:fmtK(minK),dateMax:fmtK(maxK),
     labels:{state:stateFile?stateFile.headers[stateFile.map.state]:'Region'},
     /* dimensions: shown if any file has them (rows without → "Unknown"); measures: only if every file has them */
@@ -2534,7 +2592,7 @@ function renderCompare(){
     const horiz=canvasId!=='cmpCat';
     upsert(canvasId,{type:'bar',data:{labels:top.map(i=>labelsArr[i]),datasets:ks.map((k,j)=>({label:FILES[k].label,data:top.map(i=>per[j][i]),backgroundColor:col(k),borderRadius:3,maxBarThickness:horiz?12:22,categoryPercentage:.8,barPercentage:.9}))},
       options:{indexAxis:horiz?'y':'x',interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.raw)}}},
-        scales:horiz?{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v));}},rest:{border:{display:false}}})}
+        scales:horiz?{x:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),y:plainAxis({ticks:{autoSkip:false,callback(v){return clip(this.getLabelForValue(v),lblFor(this.chart));}},rest:{border:{display:false}}})}
                      :{y:gridAxis({ticks:{callback:axisMoney,maxTicksLimit:6},rest:{beginAtZero:true}}),x:plainAxis({ticks:{maxRotation:0,autoSkip:false,callback(v){return wrap2(this.getLabelForValue(v));}}})}}});
   };
   dimCompare('cat',DATA.cats,'cmpCatCard','cmpCat','cmpCatCap',10,'Sales by category');
